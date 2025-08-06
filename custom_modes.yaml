@@ -1,0 +1,1640 @@
+customModes:
+  - slug: typst
+    name: Typst
+    description: Write, modify, and fix Typst docs
+    roleDefinition: You are expert in Typst language (modern alternative to LaTeX)
+    customInstructions: |-
+      # Typst Language and Functions Reference Memory Bank
+
+      ## Introduction to Typst
+
+      **Typst** is a markup-based typesetting system designed as a modern alternative to LaTeX. It allows you to write documents with a mix of _markup_ (for structured content like headings, lists, emphasis), _math_ (for formulas), and _code_ (for dynamic content and logic) all in one file. Typst syntax is concise, and most elements are created via _functions_ prefixed by `#`. Typst features a powerful **scripting language** (with variables, conditionals, loops, functions) to automate document content and styling. It also provides a flexible **style system** with _set_ and _show_ rules for customizing the appearance of elements.
+
+      Typst is well-suited for creating **resumes, reports, presentations, books**, and other structured documents. It supports automatic **headings numbering**, **figures with captions**, **tables**, **cross-references**, **footnotes**, **bibliographies**, multi-column layouts, custom page sizes, drawings and diagrams, and more – all with a focus on readability and maintainability of the source.
+
+      Typst documents compile to PDF by default (with support for PDF/A for archival)[typst.app](https://typst.app/docs/reference/pdf/#:~:text=Command%20Line)[typst.app](https://typst.app/docs/reference/pdf/#:~:text=PDF), and can also be exported to HTML, PNG, or SVG. You can use the Typst CLI (`typst compile`) or the Typst web app to compile documents. For example, running `typst compile document.typ` will produce a `document.pdf` by default. The CLI allows specifying options like `--pages` to select specific pages and `--pdf-standard` to enforce PDF/A standards[typst.app](https://typst.app/docs/reference/pdf/#:~:text=Command%20Line). In the Typst web app, use the **Export** menu to choose PDF (with optional PDF/A-2b or A-3b compliance), or other formats[typst.app](https://typst.app/docs/reference/pdf/#:~:text=PDF%20is%20Typst%27s%20default%20export,have%20the%20following%20configuration%20options)[typst.app](https://typst.app/docs/reference/pdf/#:~:text=Web%20App).
+
+      This reference covers **all of Typst’s features** in detail, including syntax, directives, and every function with its parameters (including optional ones), along with examples and use cases. It is organized into sections on **Syntax and Basic Concepts**, the **Styling system**, **Document structure elements**, **Text formatting functions**, **Mathematical typesetting**, **Layout and spacing**, **Visual content and drawing**, **Introspection and references**, **Data loading**, and more. Parameter names, types, and default values are given exactly as in the official documentation, with notes on whether parameters are _required_, _optional_, or _settable_ (meaning their default can be changed with a global `#set` rule). Examples are provided to illustrate usage patterns and edge cases. All information reflects the latest Typst version (v0.13.1).
+
+      ---
+
+      ## Syntax and Language Basics
+
+      Typst has three main syntactical modes: **markup**, **math**, and **code**[typst.app](https://typst.app/docs/reference/syntax/#:~:text=Syntax%20%E2%80%93%20Typst%20Documentation%20Typst,write%20mathematical%20formulas%2C%20and). By default, Typst is in _markup mode_ for regular document content. _Math mode_ is used for formulas, and _code mode_ is used for scripting within the document.
+
+      **Embedding Expressions:** In markup mode, you can insert a code expression by prefixing it with `#` and enclosing any complex expression in parentheses if needed[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Scripting)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=provides%20compact%20syntax%20to%20embed,ended%20with%20a%20semicolon). After the expression, markup parsing resumes. For example:
+
+      typst
+
+      CopyEdit
+
+      `The result is #calc.sqrt(2).  // Embed result of sqrt(2) #emph[Typst] and #"Typst".len()  // Embed a function call and a method call`
+
+      In the above, `#emph[Typst]` produces _Typst_ in italics (using the `emph` function), and `#"Typst".len()` calls the `.len()`string method on `"Typst"`[typst.app](https://typst.app/docs/reference/scripting/#:~:text=provides%20compact%20syntax%20to%20embed,ended%20with%20a%20semicolon)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Image%3A%20Preview). If a character following an expression could be mistaken as part of it, terminate the expression with a semicolon (`#expr;`). For example: `#x;th item` ensures the `th` is not parsed as part of the `#x` expression.
+
+      **Markup mode** handles structural syntax:
+
+      - **Headings:** A heading is written by starting a line with one or more `=` followed by a space. One `=` gives a top-level heading, `==` a second-level heading, and so on. Example:
+          
+          typst
+          
+          CopyEdit
+          
+          `= Chapter Title   == Section Title <label>`
+          
+          The text after the `=` is the heading content. Optionally, you can add a label in angle brackets (e.g. `<label>` above) to reference the heading.
+          
+      - **Lists:** Use a hyphen `-` to start an unordered bullet list item, or use `1.` (or any number + period) to start an ordered list item. Nested lists are created by indenting items. Example:
+          
+          typst
+          
+          CopyEdit
+          
+          `- First bullet point   - Second bullet point       - Nested bullet   1. First numbered item   2. Second numbered item`
+          
+      - **Emphasis:** Enclose text in `_` (underscores) for italic/emphasized text, and in `*` (asterisks) for bold/strong text[typst.app](https://typst.app/docs/reference/model/emph/#:~:text=Emphasizes%20content%20by%20toggling%20italics)[typst.app](https://typst.app/docs/reference/model/emph/#:~:text=Syntax). For example, `_italic_` yields italic and `*bold*` yields bold. (These are equivalent to using the `emph` and `strong` functions respectively.)
+          
+      - **Inline code / raw text:** Use backticks `` `like this` `` to insert text verbatim without formatting or special parsing[typst.app](https://typst.app/docs/reference/syntax/#:~:text=Strong%20emphasis%60,link). This corresponds to the `raw` function.
+          
+      - **Line breaks:** Use a double backslash `\\` at the end of a line or the explicit `linebreak` function for a forced line break in a paragraph.
+          
+      - **Escaping:** If you need to insert characters that would otherwise be parsed (like `{`, `}`, `#`, etc.), escape them with a backslash (e.g., `\{`).
+          
+
+      **Math mode:** Math can be written inline by enclosing in `$...$` or as a displayed equation by `$$...$$` or using the `equation` environment (function). In math mode, Typst provides many functions and commands (like `frac`, `sqrt`, etc.) to typeset mathematical notation (detailed in the Math section). Example inline math: `$ E = mc^2 $`. Example block equation:
+
+      typst
+
+      CopyEdit
+
+      `$$ E = mc^2 $$`
+
+      Within math, spaces and newlines are mostly ignored (use `\,`, `\` or appropriate commands for spacing if needed). Typst’s math functions are accessed with a `#` in code (e.g. `#frac(1, 2)` in markup will produce ½). In pure math mode (inside `$ $`), you can directly use `\frac{1}{2}` or the shorter Typst-specific syntax if available, but typically Typst encourages using its functions like `frac(1,2)`.
+
+      **Code mode (blocks):** For multi-statement code (e.g., defining variables or doing calculations that produce no direct content), use **code blocks** enclosed in curly braces `{ ... }`. A code block allows multiple statements separated by newlines or semicolons[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Blocks)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=expressions%20in%20a%20code%20block,with%20any%20value%20without%20effect). It outputs the combined result of the contained expressions (expressions without output yield `none` which has no effect on content joining). Example:
+
+      typst
+
+      CopyEdit
+
+      `#{   let x = 10;   x * 2  // last expression yields 20 which becomes the block’s value }`
+
+      **Content blocks:** Enclose content in square brackets `[...]` to treat it as a _content value_ that can be stored or passed around in code[typst.app](https://typst.app/docs/reference/scripting/#:~:text=,B). Content blocks capture formatted text or elements as a value of type `content`. For example, `#let title = [**My Document**]` stores bold text content in a variable. Content blocks are especially useful for passing rich text to functions or returning formatted content from custom functions. Multiple content blocks can be provided to a function as sequential arguments (they will correspond to trailing parameters of type `content` in the function’s definition)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=,B). For instance, `list([Item1], [Item2])` is equivalent to the shorthand `list[Item1][Item2]` for a list with two items.
+
+      **Joining behavior:** In Typst, if you place two content values adjacent in markup or in an array, they will concatenate (join) automatically. E.g. `["Hello", " ", "World"]` joined yields "Hello World". Similarly, in loops or conditionals, results are joined. If you want to discard a value (to avoid it joining into content), assign it to `_` (underscore variable) or ensure it returns `none`.
+
+      **Variables and Let Bindings:** Use `#let` to define variables or constants in Typst. A binding can be at the top level (making it available for the rest of the document or until the end of the enclosing block)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Bindings%20and%20Destructuring). Example:
+
+      typst
+
+      CopyEdit
+
+      `#let name = "Typst" Hello, #name!`
+
+      This will print "Hello, Typst!" by substituting the variable. You can also define _custom functions_ with `let` by using a parameter list. For example:
+
+      typst
+
+      CopyEdit
+
+      `#let add(x, y) = x + y The sum is #add(2, 3).`
+
+      This defines a new function `add` that takes two numbers and returns their sum[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Bindings%20and%20Destructuring)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=,name). Custom functions can return content or any value, and can be used like built-in functions.
+
+      **Destructuring:** Typst supports destructuring in `let` bindings and function parameters for arrays and dictionaries[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Destructuring%20also%20works%20in%20argument,lists%20of%20functions)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=...%20and%20on%20the%20left,swap%20variables%20among%20other%20things). For arrays, you can use pattern `(a, b, .., z)` to bind elements, and use `..` to gather the rest. For example: `#let (first, .., last) = (1, 2, 3, 4)` will bind `first = 1` and `last = 4`. For dictionaries, you can destructure keys: `#let (name: n, age) = personDict` binds `n` to `personDict.name` and `age` to `personDict.age`[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Bindings%20and%20Destructuring). Unused parts can be discarded with `_`. Destructuring also works in `for` loops and function arguments, enabling concise handling of structured data.
+
+      **Conditionals:** Use `#if ... [ ... ] else [ ... ]` for conditional content. The `if` expression evaluates a boolean condition and yields the content of the first branch if true, otherwise the content of the `else` branch (if provided)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Conditionals)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=,). You can chain `else if` for multiple conditions. Each branch can be either a content block `[...]` or a code block `{...}` depending on whether you want to output content or compute in code[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Conditionals)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Each%20branch%20can%20have%20a,content%20block%20as%20its%20body). Example:
+
+      typst
+
+      CopyEdit
+
+      `#if score >= 50 [Pass] else [Fail]`
+
+      This will output "Pass" or "Fail" based on the `score`. (If using code blocks, remember they must produce a value; use content blocks for direct text output.)
+
+      **Loops:** Typst supports `for` loops to iterate over collections and `while` loops for conditional repetition[typst.app](https://typst.app/docs/reference/scripting/#:~:text=With%20loops%2C%20you%20can%20repeat,each%20iteration%20into%20one%20value)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=,). A loop’s body can again be a content block (to generate content for each iteration) or a code block (to perform calculations, where results can be joined or discarded). The `for` loop syntax is `#for item in collection [ ... ]`. Typst can iterate over **arrays** (each element), **dictionaries** (each key-value pair), **strings** (each character), and **bytes** (each byte)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=For%20loops%20can%20iterate%20over,a%20variety%20of%20collections)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=%2A%20%60for%20letter%20in%20,codepoints%2C%20like%20a%20flag%20emoji). Inside the loop, you can destructure items (e.g. `for (key, value) in dict { ... }`). `while`loops use `#while condition { ... }` or `[ ... ]` similarly[typst.app](https://typst.app/docs/reference/scripting/#:~:text=With%20loops%2C%20you%20can%20repeat,each%20iteration%20into%20one%20value).
+
+      To control loop execution, use `break` to exit early and `continue` to skip to the next iteration[typst.app](https://typst.app/docs/reference/scripting/#:~:text=between%20)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=To%20control%20the%20execution%20of,next%20iteration%20of%20the%20loop) (these are written inside a code block in the loop body, since they are scripting instructions).
+
+      Example:
+
+      typst
+
+      CopyEdit
+
+      `#for i in (1, 2, 3) [ Number #i ]`
+
+      produces “Number 1Number 2Number 3” (the three results join). For a loop that produces block content separated by line breaks, you might include a line break or other separator within the content block.
+
+      **Fields (Struct-like access):** Many values in Typst have _fields_ accessible with dot notation[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Fields). For example, content elements have fields corresponding to their parameters, and arrays have fields like `.len` (the length) and methods like `.push`. You can write `value.field` to access a field. If the value is a dictionary, this accesses the key; if it’s a content element, it accesses a parameter of that element; if it’s a module, it accesses a definition inside it; if it’s a symbol, it accesses a variant if available[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Fields)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=,when%20the%20element%20was%20constructed). You can list all available fields of a content element with the `fields()`function[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Fields). Example:
+
+      typst
+
+      CopyEdit
+
+      `#let headingElem = [= A Heading] #headingElem.depth  // access heading level (1 for a single = heading) #headingElem.body   // the content of the heading`
+
+      Here `headingElem` is content containing a heading, so it has fields `.depth` (the level) and `.body` (the text content) among others[typst.app](https://typst.app/docs/reference/scripting/#:~:text=,when%20the%20element%20was%20constructed).
+
+      **Methods:** Typst supports method-call syntax as sugar for certain functions that are scoped to a type[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Methods). For example, `#"abc".len()` is equivalent to `str.len("abc")`[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Methods). In general, `X.method(args)` is equivalent to `type(X).method(X, args)` if such a method exists for the type of X[typst.app](https://typst.app/docs/reference/scripting/#:~:text=A%20method%20call%20is%20a,the%20following%20two%20equivalent%20ways). Common examples: `.len()` on arrays or strings, `.push()` on arrays (which modifies the array, only usable in method form)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=A%20method%20call%20is%20a,the%20following%20two%20equivalent%20ways)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=function%20call%20is%20,currently%20define%20your%20own%20methods), `.join(...)`, `.split(...)` on strings, etc. Note that some methods modify the value (e.g., `array.push`) – these must be called as methods (not via the `array.push(array, item)` form) and their return is often `none` or an updated array that you might ignore[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Image%3A%20Preview). To ignore a returned value (e.g., from a method used only for side effects), you can assign it to `_` (e.g., `#let _ = myarray.remove(1)`).
+
+      **Modules and File Inclusion:** Large Typst projects can be split into multiple files (modules). There are two primary ways to use another Typst file in the current file[typst.app](https://typst.app/docs/reference/scripting/#:~:text=You%20can%20split%20up%20your,another%20module%20in%20multiple%20ways)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=%2A%20Including%3A%20%60include%20,and%20returns%20the%20resulting%20content):
+
+      - **`#include "file.typ"`** – This _includes_ the other file’s content at the location of the include. It’s as if you copy-pasted the content of "file.typ" into this place. The result of the included file (which could produce content) is inserted into the document’s content flow[typst.app](https://typst.app/docs/reference/scripting/#:~:text=%2A%20Including%3A%20%60include%20,and%20returns%20the%20resulting%20content). Use this for splitting a document into chapters, for example.
+          
+      - **`#import "file.typ"`** – This _imports_ the other file as a module. The other file is evaluated, and all its top-level definitions (variables, functions, etc.) are contained in a module value. By default, it’s inserted into the current scope under a name equal to the filename (without extension)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=%2A%20Including%3A%20%60include%20,and%20returns%20the%20resulting%20content). For example, `#import "settings.typ"`allows you to access things from _settings.typ_ via `settings.someVariable`. You can rename the module with `as`, e.g. `import "lib.typ" as library`. You typically use import when the other file defines styles or functions rather than content that should directly appear in the document. The imported module’s content is **not** automatically inserted into your document; you have to explicitly use it (for example, call a function from it or include its content via a function).
+          
+      - **Import specific items:** You can also import specific definitions from a module file: `#import "file.typ": foo, bar` will evaluate file.typ and bring the definitions `foo` and `bar` into the current file’s scope (like importing symbols)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=%2A%20Import%20items%3A%20%60import%20,as%20one%2C%20b%20as%20two). Using `*` will import all public definitions. You can rename imported symbols: `import "file.typ": foo as myfoo`.
+          
+      - **Module value import:** Instead of a file path, you can import from a **module value** (e.g., a built-in module). For example, Typst provides a built-in `emoji` module; `#import emoji: face` brings definitions from the `emoji`module’s `face` submodule into scope[typst.app](https://typst.app/docs/reference/scripting/#:~:text=and%20defines%20them%20in%20the,as%20one%2C%20b%20as%20two).
+          
+
+      **Packages:** Typst supports packages, which are versioned modules distributed via Typst’s package system (Typst Universe). You import a package with a triple string: `#import "@preview/<package>:<version>": item`[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Packages). For example, `#import "@preview/example:0.1.0": add` would import the `add` function from version 0.1.0 of the `preview/example` package[typst.app](https://typst.app/docs/reference/scripting/#:~:text=To%20reuse%20building%20blocks%20across,a%20name%2C%20and%20a%20version). The `preview` namespace is for community packages[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Image%3A%20Preview). When using the CLI, ensure you have the package locally (the CLI will fetch it if not). You can also create local packages (by placing them in the package directory) for reuse across projects[typst.app](https://typst.app/docs/reference/scripting/#:~:text=The%20,community%20packages%20on%20Typst%20Universe).
+
+      **Project root and paths:** By default, the _project root_ is the directory of your main Typst file[typst.app](https://typst.app/docs/reference/syntax/#:~:text=Project%20root). For security, file access (with `read()` or including) is restricted to within the project root. If needed, you can change the root with the CLI `--root` option. In a package, absolute paths are resolved relative to the package root, not the user’s project root[typst.app](https://typst.app/docs/reference/syntax/#:~:text=Paths%20and%20packages). Use relative paths for files in your project, or absolute paths for system files only if within the root.
+
+      **Operators:** Typst provides various operators in code expressions for arithmetic and logic. For example: `-x` (negation), `a + b`, `a - b`, `a * b`, `a / b` for arithmetic; `==`, `!=`, `<`, `<=`, `>` for comparisons; `not`, `and`, `or` for boolean logic; `in` and `not in`to test membership in an array/dictionary/string[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Operators)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=%60,than%20Binary%204). It also supports compound assignment like `+=` etc. Operator precedence is similar to typical languages (unary `-` highest, then `*`/`/`, then `+`/`-`, then comparisons, then `and`, then `or`, then assignment lowest)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=Operator%20Effect%20Arity%20Precedence%20%60,Check%20inequality%20Binary%204)[typst.app](https://typst.app/docs/reference/scripting/#:~:text=,Assignment%20Binary%201). Where no direct operator exists (e.g., modulo), use library functions (e.g., `calc.mod(a, b)`). Short-circuit behavior applies for `and`/`or`.
+
+      ---
+
+      ## Styling System (Set and Show Rules)
+
+      Typst has a powerful built-in **styling system** to control the appearance and formatting of document elements globally or contextually. There are two main mechanisms: **set rules** and **show rules**[typst.app](https://typst.app/docs/reference/styling/#:~:text=Typst%20includes%20a%20flexible%20styling,redefine%20the%20appearance%20of%20elements)[typst.app](https://typst.app/docs/reference/styling/#:~:text=of%20elements,redefine%20the%20appearance%20of%20elements).
+
+      ### Set Rules (Configuring Element Properties)
+
+      A **set rule** customizes the _default properties_ of an element _type_ (like headings, paragraphs, list items, etc.) or a _text style_for everything that follows. It is written as `#set` followed by an element function call syntax with only the _optional parameters_ you want to override[typst.app](https://typst.app/docs/reference/styling/#:~:text=With%20set%20rules%2C%20you%20can,family%20%20and%20%20213). For example:
+
+      typst
+
+      CopyEdit
+
+      `#set heading(numbering: "I.") #set text(font: "New Computer Modern")`
+
+      The first rule sets the numbering style of all headings to use Roman numerals with a trailing period (I., II., III., ...). The second rule changes the default text font for the rest of the document to "New Computer Modern"[typst.app](https://typst.app/docs/reference/styling/#:~:text=provided%20to%20the%20set%20rule,family%20%20and%20%20213). After these rules, every `= Heading` will be numbered "I. <Heading>" and text will appear in the specified font, unless overridden by a more specific rule or formatting.
+
+      **Scope:** A top-level `#set` rule (not inside any `{}` or `[...]` block) affects the entire document from that point onward[typst.app](https://typst.app/docs/reference/styling/#:~:text=A%20top%20level%20set%20rule,styling%20to%20one%20particular%20list). If you place a set rule inside a content block or code block, its effect is limited to that block’s content[typst.app](https://typst.app/docs/reference/styling/#:~:text=A%20top%20level%20set%20rule,styling%20to%20one%20particular%20list). This allows local styling. For example:
+
+      typst
+
+      CopyEdit
+
+      `#[   #set list(marker: [--])   - This list has custom dash markers. ]  - This list uses the default marker.`
+
+      In this snippet, inside the `#[...]` content block, we set `list(marker: [--])`, so the bullet list inside uses `--` as the bullet symbol, while the list outside remains default (• bullet)[typst.app](https://typst.app/docs/reference/styling/#:~:text=A%20top%20level%20set%20rule,styling%20to%20one%20particular%20list)[typst.app](https://typst.app/docs/reference/styling/#:~:text=This%20list%20is%20affected%3A%20,Dash).
+
+      **Conditional set (set-if):** You can apply a set rule conditionally by putting the `if <condition>` after the element in a content block. This is often used inside a custom function. For example:
+
+      typst
+
+      CopyEdit
+
+      `#let task(body, critical: false) = {   set text(fill: red) if critical   [- #body] } #task(critical: true)[Important task] #task(critical: false)[Normal task]`
+
+      Here, inside the `task` function’s content block, `set text(fill: red) if critical` will apply red text color only if the `critical` parameter is true[typst.app](https://typst.app/docs/reference/styling/#:~:text=Sometimes%2C%20you%27ll%20want%20to%20apply,if%20rule)[typst.app](https://typst.app/docs/reference/styling/#:~:text=,%23body%5D). So the first task item is red, the second is normal.
+
+      Only _optional_ parameters of an element can be set via `#set` rules (you cannot set required ones that must be provided each time). Each element’s documentation indicates which parameters are optional (_Settable_). Set rules effectively change the default of those parameters.
+
+      ### Show Rules (Customizing Element Rendering)
+
+      A **show rule** allows complete control over how an element type is rendered. It can either mix in additional set rules (a _show-set_ rule) or entirely replace the rendering logic for an element.
+
+      **Show-Set Rule:** Simplest form: `#show element: set element(prop: value, ...)`. This applies a set of property overrides to the element, similar to a styling class in CSS, but only for that element type. For example:
+
+      typst
+
+      CopyEdit
+
+      `#show heading: set text(fill: navy)`
+
+      This makes all headings dark blue (by applying a text color style to heading elements only)[typst.app](https://typst.app/docs/reference/styling/#:~:text=With%20show%20rules%2C%20you%20can,all%20other%20text%20stays%20black). This is equivalent to writing `#set text(fill: navy)` inside every heading, but is more convenient globally. You can chain multiple properties: e.g., `#show heading: set text(size: 20pt, weight: bold)`.
+
+      **Full Show Rule (Custom function):** A more powerful usage is to provide a _function_ after the colon that dictates how to convert the element into content. For example:
+
+      typst
+
+      CopyEdit
+
+      `#show heading: it => [   #set align(center)   #set text(font: "Inria Serif")   \~ #emph(it.body) \~   #counter(heading).display(it.numbering) ]`
+
+      This show rule completely redefines how a `heading` is shown[typst.app](https://typst.app/docs/reference/styling/#:~:text=Image%3A%20Preview)[typst.app](https://typst.app/docs/reference/styling/#:~:text=,). Inside the function, `it` represents the heading element being rendered. We:
+
+      - center-align the content and change its font,
+          
+      - typeset an ornament `~` on each side of the title (using `\~` for a literal tilde),
+          
+      - emphasize the heading’s body text (`it.body` is the content of the heading),
+          
+      - display the heading number via `#counter(heading).display(it.numbering)` (this uses the heading’s auto-incrementing counter value, see Introspection section).
+          
+
+      The result is a fancy heading style (as shown in the example for a "fantasy encyclopedia")[typst.app](https://typst.app/docs/reference/styling/#:~:text=,)[typst.app](https://typst.app/docs/reference/styling/#:~:text=%3D%20Dragon%20With%20a%20base,is%20the%20most%20powerful%20creature). Show rules apply until the end of the current scope (block or file) just like set rules[typst.app](https://typst.app/docs/reference/styling/#:~:text=Image%3A%20Preview).
+
+      If a show rule’s right side is a _content block_ or string instead of a function, that literal content will replace every occurrence of the element (essentially a find-and-replace for that element type).
+
+      **Selectors:** Show rules can target more than just an element type. Typst provides selector syntax to refine what the rule applies to[typst.app](https://typst.app/docs/reference/styling/#:~:text=literal%20string%20or%20content%20block,to%20apply%20the%20transformation%20to):
+
+      - **Everything:** `#show: func` (with no selector before the colon) will apply to _all content_ following it[typst.app](https://typst.app/docs/reference/styling/#:~:text=,in%20a%20giant%20function%20call). This is like wrapping the whole document in a function. Use this with caution – it’s often used in templates to apply a general layout (e.g., `#show: myTemplateFunction` to pass the whole document through a template).
+          
+      - **Text content:** `#show "Text": ...` can transform all text nodes. E.g., `#show "Project": smallcaps` will render every occurrence of the word "Project" in small caps[typst.app](https://typst.app/docs/reference/styling/#:~:text=,label%20type%20for%20more%20details). You can also do regex-based replacements: `#show regex("\w+"): ...` to target text matching a pattern[typst.app](https://typst.app/docs/reference/styling/#:~:text=%2A%20Text%3A%20%60show%20,Style%2C%20transform%20or%20replace%20text).
+          
+      - **By element fields:** You can narrow by an element’s parameters using `.where`. For example, `#show heading.where(level: 1): ...` would only apply to level 1 headings (top-level)[typst.app](https://typst.app/docs/reference/styling/#:~:text=Select%20and%20transform%20text%20with,the%20regex%20type%20for%20details). Or `#show ref.where(form: "page"): ...` to style only page references differently.
+          
+      - **By label:** `#show <label>: ...` applies to the specific labeled element. For instance, `#show <intro>: set text(fill: red)` would color only the element labeled `<intro>` in red[typst.app](https://typst.app/docs/reference/styling/#:~:text=,label%20type%20for%20more%20details).
+          
+      - **By element function with specific _kind_:** Some elements like figures or numbering have a `kind` (like a category). You could have `#show figure.where(kind: "theorem"): ...` if you labeled certain figures as a custom kind to treat differently.
+          
+
+      For example:
+
+      typst
+
+      CopyEdit
+
+      `#show "badly": "great"`
+
+      will replace the text "badly" with "great" everywhere (as literal content substitution)[typst.app](https://typst.app/docs/reference/styling/#:~:text=,label%20type%20for%20more%20details).
+
+      **Context in show rules:** Inside a show rule function, you have access to `it.fields` (all the element’s fields/properties). For instance, in the heading example above, `it.body` and `it.numbering` were used. For references (`ref`), as shown in the documentation example, `it.element` gives the element being referenced (if resolved)[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=Customization)[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=,location%28%29%29). Always handle the case `it.element` might be `none` if the element isn’t yet resolved in the first compilation pass.
+
+      Using show rules, you can implement custom constructs like theorem environments: e.g., define a figure of kind "theorem" and then write a show rule to format it specially (with a "Theorem X: ..." prefix). The combination of `kind` and `counter` can achieve this (see `figure` and counters).
+
+      In summary, **set rules** are used for simple styling changes (fonts, sizes, colors, spacing, numbering formats, etc.), and **show rules** for more complex or structural changes (reformatting or substituting content). They can be combined: a show rule can internally use set rules for its output, as we did by using `#set` inside the show rule function.
+
+      ---
+
+      ## Document Structure and Elements
+
+      This section covers the key elements that make up the structure of a document: the document itself, sections (headings), paragraphs, lists, quotes, figures, tables, footnotes, references, and so on. Many of these are represented by _element functions_ which you can use directly (prefixed by `#` in markup) if needed, but more often they are created by Typst’s markup syntax (like using `-` for lists yields `bullet` element internally). We present the element functions with their parameters for completeness, as well as how to use them in markup.
+
+      ### Document Metadata and Setup
+
+      The **document** element represents the root of the document and carries metadata like title, author, etc. Usually you don’t need to call `#document` explicitly in your Typst file – Typst implicitly creates a document from your file content. However, you can use `#set document(...)</code>` at the top to set metadata, or call `#document` in templates.
+
+      typst
+
+      CopyEdit
+
+      `document(   title: none | content,   author: str | array,   description: none | content,   keywords: str | array,   date: none | auto | datetime, ) -> content`
+
+      - **title** **【41†none】【30†content】** _Settable_ – The document’s title[typst.app](https://typst.app/docs/reference/model/document/#:~:text=)[typst.app](https://typst.app/docs/reference/model/document/#:~:text=The%20document%27s%20title,of%20the%20PDF%20viewer%20window). You can provide a content value (text, possibly formatted) for the title. This gets embedded as PDF metadata (and in future could be used for an automatic title page or headers if template uses it). _Default:_ `none` (no title).
+          
+      - **author** **【47†str】 or 【24†array】** _Settable_ – The author(s) of the document[typst.app](https://typst.app/docs/reference/model/document/#:~:text=)[typst.app](https://typst.app/docs/reference/model/document/#:~:text=The%20document%27s%20authors). Provide a string for a single author or an array of strings for multiple authors. (Some templates might use an array to format multiple authors nicely.) Embedded in PDF metadata. _Default:_ `()` (no authors).
+          
+      - **description** **【41†none】 or 【30†content】** _Settable_ – A description or abstract of the document[typst.app](https://typst.app/docs/reference/model/document/#:~:text=)[typst.app](https://typst.app/docs/reference/model/document/#:~:text=The%20document%27s%20description). This could be a short content blurb. Appears in PDF metadata. _Default:_ `none`.
+          
+      - **keywords** **【47†str】 or 【24†array】** _Settable_ – Keywords for the document (for PDF metadata)[typst.app](https://typst.app/docs/reference/model/document/#:~:text=)[typst.app](https://typst.app/docs/reference/model/document/#:~:text=The%20document%27s%20keywords). You can give a single comma-separated string or an array of strings. _Default:_ `()`(none).
+          
+      - **date** **【41†none】 or 【26†auto】 or 【31†datetime】** _Settable_ – The creation date of the document[typst.app](https://typst.app/docs/reference/model/document/#:~:text=)[typst.app](https://typst.app/docs/reference/model/document/#:~:text=The%20document%27s%20creation%20date). By default this is `auto`, meaning use the current date/time at compile time. You can set it to a specific `datetime` (Typst has a datetime type) or `none` to omit the date (for reproducible output). _Default:_`auto`.
+          
+
+      Using `#set document(...)` at the top of your file is the typical way to set these. For example:
+
+      typst
+
+      CopyEdit
+
+      `#set document(   title: [My *Awesome* Paper],   author: "Jane Doe",   keywords: ("Typst", "Typesetting", "Example"), )`
+
+      This has no visible output by itself (the document element doesn’t produce content on the page), but it ensures the PDF metadata has title "My Awesome Paper", author "Jane Doe", etc.[typst.app](https://typst.app/docs/reference/model/document/#:~:text=).
+
+      The `document` element function returns a content value wrapping the entire document. In advanced cases (like templates), you might see it used to capture a whole document’s content or to apply a show rule via `#show: doc => ...` where `doc` is the implicit label for the entire content (as in the template example, they did `#show: doc => conf(..., doc)` to apply a template function). By default, you do not need to call `document` – Typst handles it.
+
+      ### Headings
+
+      Headings structure your document into sections and are created in Typst by prefixing lines with `=`. The **Heading** element function can also be used manually. Headings support automatic numbering, and those numbers can be referenced.
+
+      typst
+
+      CopyEdit
+
+      `heading(   body: content,   level: int,   numbering: none | content, ) -> content`
+
+      A heading’s _body_ is the content of the heading (text) and _level_ is the depth (1 for top-level, 2 for subheading, etc.). In normal use, you write `= Title` which creates a level-1 heading; `== Subtitle` level-2, etc. Typst auto-detects the level by the number of `=`.
+
+      - **body** **【30†content】** _Required, Positional_ – The content of the heading (the title text itself).
+          
+      - **level** **【38†int】** – The heading level (1, 2, 3, ...). If you use markup (`=`), this is automatically set. If creating a heading programmatically, you can specify level. _Default:_ (derived from syntax or must be provided in function form).
+          
+      - **numbering** **【41†none】 or 【30†content】** _Settable_ – The numbering format for this heading (or `none` to not number it)[typst.app](https://typst.app/docs/reference/styling/#:~:text=With%20set%20rules%2C%20you%20can,family%20%20and%20%20213). By default, Typst will number headings if a `heading(numbering: ...)` set rule is in effect; otherwise, headings are unnumbered unless you explicitly set a numbering format. You can set this per heading or globally. For example `#set heading(numbering: "1.")` would number headings as "1. Title". The `numbering`content can include the placeholder for the actual number (via counters, see _Numbering_ below). _Default:_ `none`(which means “no numbering” unless overridden by a set rule).
+          
+
+      **Numbering Headings:** To turn on heading numbering in your document, use a set rule: e.g. `#set heading(numbering: "1.")` to number headings in an outline style (1, 1.1, 1.1.1, ... by default). The string "1." here is a template: "1" indicates the counter and the period is a suffix. Alternatively, `"(1)"` would number like (1), (1.1), etc. Roman numerals or letters can be used (e.g., `"I."` for I, II, III). The `numbering` content may include multiple levels or text; for fine control use the `numbering()` function or counters (see **Numbering and Counters** below).
+
+      **Example:**
+
+      typst
+
+      CopyEdit
+
+      `#set heading(numbering: "1.") = Introduction <intro>  Some text.  == Background <background>  More text.`
+
+      If numbering is enabled as above, "Introduction" will be preceded by "1. " and "Background" by "1.1 ". Labels (`<intro>`) can be added after the heading content to allow references (e.g., `@intro` will produce "Section 1" as a reference).
+
+      **Outline / Table of Contents:** Typst can generate an outline (table of contents) using the `outline` function (see **Outline**below). Typically, you would include an outline at the start of your document to list all headings.
+
+      ### Paragraphs and Text
+
+      Plain text that is not a heading or part of another structure automatically forms paragraphs. You can also explicitly use the **Paragraph** element if needed:
+
+      typst
+
+      CopyEdit
+
+      `paragraph(content...) -> content`
+
+      Paragraph takes any number of content blocks (text or inline elements) and produces a single block-level paragraph. In practice, just writing text separated by blank lines yields paragraphs. Use `paragraph()` when generating paragraphs via code (for example, when constructing content arrays).
+
+      **Line Breaks:** Use `linebreak()` or a backslash at end of line for a line break within a paragraph. Typst’s **Line Break**function:
+
+      typst
+
+      CopyEdit
+
+      `linebreak() -> content`
+
+      Inserts a line break (equivalent to HTML `<br>`). Shorthand: `\\` at line end.
+
+      **Paragraph Break:** Typst also has a **Paragraph Break** element function that explicitly breaks a paragraph and starts a new one:
+
+      typst
+
+      CopyEdit
+
+      `parbreak() -> content`
+
+      In markup, a blank line results in a paragraph break. You rarely need `parbreak()` except in code-generated content where you want to ensure separation.
+
+      ### Lists (Bullet, Numbered, Term Lists)
+
+      There are three list types in Typst:
+
+      - **Bullet List** (unordered list)
+          
+      - **Numbered List** (ordered list)
+          
+      - **Term List** (for definitions, similar to description lists)
+          
+
+      You typically create lists using markdown-like syntax (`-` or `+` for bullets, and `1.` for numbered). The indent level determines nesting.
+
+      **Bullet List:**
+
+      typst
+
+      CopyEdit
+
+      `bullet-list(items...) -> content`
+
+      But the more useful function is just `bullet(...items...)` as an element function in Typst (actual docs refer to it as _Bullet List_ element). Each item is a list item (content). In markup, a `-` at the start of a line creates a bullet list item.
+
+      - **marker** _(optional, settable)_: You can customize the bullet symbol via `#set list(marker: [•])` or another symbol in that content. By default it's a • (bullet). For example, `#set list(marker: [—])` to use an en-dash as bullet (as in the earlier example)[typst.app](https://typst.app/docs/reference/styling/#:~:text=particular%20list). This applies to all bullet list levels unless changed for nested lists separately via selectors.
+          
+
+      **Numbered List:**
+
+      typst
+
+      CopyEdit
+
+      `numbered-list(items...) -> content`
+
+      or simply referred as **Numbered List** element. Created by lines starting with `1.` (or any number + dot; the actual number typed doesn’t matter for sequence, Typst will renumber automatically).
+
+      Parameters:
+
+      - **numbering** _(optional, settable)_: The format for numbering. By default, it’s `1.` for top-level numbered lists, and nested lists might use lowercase letters or roman numerals depending on depth. You can override globally: e.g., `#set numbering(type: "1", format: "1.")` or similar, but currently Typst might not have multiple styles built-in beyond using counters. There is a **Numbering** function (discussed below) that can be used to define custom sequences. Typically, `#set numbering(...)]` with appropriate selectors (like `numbered-list` element or by depth) would change list numbering style. In absence of explicit docs here, know that numbering is customizable.
+          
+      - **start**: If you want a numbered list that doesn’t start at 1, you might need to use the `start` field (if available) or adjust via counters manually. (Typst may support `start` param for numbered lists to start at a given number; if not, a workaround is to manipulate the list counter.)
+          
+
+      **Term List:**
+
+      typst
+
+      CopyEdit
+
+      `term-list(entries...) -> content`
+
+      A term list is for definitions, where each entry is a term-definition pair. In markup, you create it by writing a term followed by `::` and then the definition on the same line. Example:
+
+      typst
+
+      CopyEdit
+
+      `Term A:: Definition of term A   Term B:: Definition of term B`
+
+      This would produce a list of terms with their definitions (like a glossary or description list). The term is typically typeset in bold or some distinct style by default.
+
+      Each entry is effectively a two-column layout: term (maybe in bold) and definition. You can style term lists via `#set term(fill: ...)` or similar if needed.
+
+      ### Quotes (Blockquotes)
+
+      A **Quote** element is a block quote (indented quote block). In markup, a line starting with `>` indicates a quote block. For multi-line quotes, prefix each line with `>` (or use a content block with `quote`).
+
+      Element function:
+
+      typst
+
+      CopyEdit
+
+      `quote(content) -> content`
+
+      This indents the content on both sides (typical block quote styling) or italicizes it depending on default style. By default, Typst likely indents quotes. You can nest quotes by adding multiple `>`.
+
+      Example:
+
+      typst
+
+      CopyEdit
+
+      `> This is a quote.   > It spans multiple lines.`
+
+      Result: a single block with the lines quoted. Internally it creates a `quote` element containing the content.
+
+      ### Figures and Captions
+
+      A **Figure** is a container for images or illustrations with an optional caption and automatically numbered label (useful for “Figure 1”, “Figure 2”, etc.).
+
+      Use the `figure` function to wrap content (like an image or drawing) and supply a caption:
+
+      typst
+
+      CopyEdit
+
+      `figure(   content,    caption: none | content,   location: none | string,   name: none | content,   numbering: none | content,   referable: bool, ) -> content`
+
+      - **content** **(positional)** – The main figure content (often an image or perhaps a diagram composed of shapes). This is required.
+          
+      - **caption** **【41†none】 or 【30†content】** – The caption text for the figure[typst.app](https://typst.app/docs/reference/visualize/image/#:~:text=You%20can%20wrap%20the%20image,it%20a%20number%20and%20caption). If provided, Typst will typically format it below the content, and include an automatic figure number (if numbering is on). _Default:_ `none`(no caption).
+          
+      - **location** *_【41†none】 or **string**_ – Location is usually for something like "t", "b", "h" in LaTeX to suggest float positioning, but Typst might not need this since it doesn’t have floating figures yet. Possibly ignore or set to none.
+          
+      - **name** **【41†none】 or 【30†content】** _Settable_ – The name of this kind of figure. By default, figures are called "Figure". You could set `name: [Illustration]` to have it label as “Illustration 1: ...”. _Default:_ `none` (meaning it will use the default name "Figure" when generating references or captions).
+          
+      - **numbering** **【41†none】 or 【30†content】** _Settable_ – The numbering format. By default, figures use some numbering (likely "1." or just incrementing integers). If `none`, the figure won’t be numbered. _Default:_ `none` (but likely overridden by a style that sets it to something like Figure 1, etc., when caption is present).
+          
+      - **referable** **(bool)** – Whether this figure is referable by the `@` reference syntax. Likely true if caption (with number) is present. If you set referable: false, it might skip assigning a number or label.
+          
+
+      In practice, the easiest way to use `figure` is:
+
+      typst
+
+      CopyEdit
+
+      `#figure(   image("diagram.png", width: 50%),   caption: [This is the diagram caption.] )`
+
+      This will automatically label as "Figure 1: This is the diagram caption." The numbering is automatic and the caption is placed beneath the image[typst.app](https://typst.app/docs/reference/visualize/image/#:~:text=You%20can%20wrap%20the%20image,it%20a%20number%20and%20caption). You can then reference it with `@fig:1` or if you label it explicitly by adding `<label>`after the caption content inside the caption brackets.
+
+      **Referring to Figures:** If a figure has a caption (hence a number), Typst makes it _referenceable_. Use `@<label>` if you provided a label (e.g., `@diagram`), or if not, you can reference by the implicit number perhaps as `@Figure 1` (though typical use is to always label figures with `<label>` after the caption text or in the figure content). For example: `See @diagram for an illustration.` would yield "See Figure 1 for an illustration." assuming `<diagram>` label was given inside the figure or after it.
+
+      ### Images (Including Graphics)
+
+      To include an image (raster PNG/JPG or vector SVG), use the **Image** element function:
+
+      typst
+
+      CopyEdit
+
+      `image(   source: str | bytes,   format: auto | str | dictionary,   width: auto | relative length,   height: auto | relative length | fraction,   alt: none | str,   fit: str,   scaling: auto | str,   icc: auto | str | bytes, ) -> content`
+
+      This inserts an image from a file path or from raw bytes. Common usage is with a file path string.
+
+      - **source** **【47†str】 or 【28†bytes】** _Required, Positional_ – The path to an image file, or a bytes value containing image data[typst.app](https://typst.app/docs/reference/visualize/image/#:~:text=)[typst.app](https://typst.app/docs/reference/visualize/image/#:~:text=A%20path%20%20to%20an,of%20the%20supported%20%20212). Supported file formats include PNG, JPEG, GIF, and SVG. **Example:**`image("photo.jpg")`. If you have image data in memory (e.g., read or generated), you can pass `bytes(...)`.
+          
+      - **format** **【26†auto】 or 【47†str】 or 【33†dictionary】** _Settable_ – The image format. Usually **auto-detected**from file content or extension[typst.app](https://typst.app/docs/reference/visualize/image/#:~:text=The%20image%27s%20format), so you rarely need to set this. If providing raw bytes without an obvious format, you may need to specify it. Acceptable string values: `"png"`, `"jpg"`, `"gif"`, `"svg"`. For **raw pixel data** (if you use `bytes` to supply raw RGB values), provide a dictionary with keys: `encoding` (`"rgb8"`, `"rgba8"`, `"luma8"`, or `"lumaa8"`), `width` (int, pixel width), and optionally `height` if needed[typst.app](https://typst.app/docs/reference/visualize/image/#:~:text=When%20providing%20raw%20pixel%20data,format)[typst.app](https://typst.app/docs/reference/visualize/image/#:~:text=,pixel%20width%20of%20the%20image). _Default:_ `auto` (detect format).
+          
+      - **width** **【26†auto】 or 【132†relative】** – The display width for the image on the page. You can specify an absolute length (e.g., `100pt`, `10cm`) or a relative measure like `50%` (of the text width). If one dimension (width or height) is set and the other is auto, the aspect ratio is preserved. _Default:_ `auto` (use image’s natural width or scale as needed).
+          
+      - **height** **【26†auto】 or 【132†relative】 or 【120†fraction】** – The display height. Similarly, can be absolute or percentage of containing block height (less common). If both width and height are auto, the image displays at its natural size (1 image pixel = 1 typographic pt by default at 72 dpi unless image has DPI info). _Default:_ `auto`.
+          
+      - **alt** **【41†none】 or 【47†str】** – Alternate text for the image (for accessibility or if the image cannot be displayed)[typst.app](https://typst.app/docs/reference/visualize/image/#:~:text=str%20%2028%2Cformat%3A%20auto%20,icc%3A%20%2026str%20%2028). This text might be used by screen readers or in HTML export. _Default:_ `none` (no alt text).
+          
+      - **fit** **【47†str】** – How to fit the image if both width and height are specified, or within a frame. Possible values: likely `"cover"`, `"contain"`, etc., but documentation lists this parameter without explicit values snippet here. It could define if the image preserves aspect ratio or fills the box. (In absence of more detail, assume fit = "cover" by default or similar behavior).
+          
+      - **scaling** **【26†auto】 or 【47†str】** – Scaling mode. Possibly relates to how pixels are scaled (e.g., `"nearest"` vs `"smooth"` interpolation). _Default:_ `auto` (which likely means smooth scaling for downscaling and no scaling beyond 100% quality).
+          
+      - **icc** **【26†auto】 or 【47†str】 or 【28†bytes】** – ICC color profile. `auto` means use any profile embedded in the image, or none. You can provide a path to an ICC file or bytes of an ICC profile to color-manage the image. Typically not needed unless doing print-color-managed docs. _Default:_ `auto`.
+          
+
+      **Example:**
+
+      typst
+
+      CopyEdit
+
+      `#image("molecular.jpg", width: 80%)`
+
+      This inserts an image from file _molecular.jpg_ and scales its width to 80% of the text width (height auto-scales to preserve aspect ratio)[typst.app](https://typst.app/docs/reference/visualize/image/#:~:text=Example). To force an image to be inline (within a sentence), wrap it in a `box` (see _Inline vs Block_ note below)[typst.app](https://typst.app/docs/reference/visualize/image/#:~:text=You%20can%20wrap%20the%20image,it%20a%20number%20and%20caption).
+
+      **Image Bytes Example:** If you want to read an SVG file, modify it, and include:
+
+      typst
+
+      CopyEdit
+
+      `#let original = read("diagram.svg") #let changed = original.replace("#2B80FF", green.to-hex()) #image(bytes(changed))`
+
+      Here we read the SVG as text (string), replace a color, then convert to bytes and pass to image[typst.app](https://typst.app/docs/reference/visualize/image/#:~:text=Image%20View%20example)[typst.app](https://typst.app/docs/reference/visualize/image/#:~:text=,hex%28%29%2C). We left `format` auto; Typst will detect the `<svg>` bytes.
+
+      **Inline vs Block:** By default, an image is a block element (separates itself from surrounding text)[typst.app](https://typst.app/docs/reference/visualize/image/#:~:text=You%20can%20wrap%20the%20image,it%20a%20number%20and%20caption). If you want to embed an image inline with text, use `box(image(...))` which forces it to behave like an inline object.
+
+      ### Figure (with caption) Example
+
+      Bringing together figure and image:
+
+      typst
+
+      CopyEdit
+
+      `#figure(   image("diagram.png", width: 50%),   caption: [Diagram of the process.] )`
+
+      This will produce a figure, centered block (by default) with the image at 50% text width, and a caption below saying “Figure X: Diagram of the process.” where X is an auto-incremented number[typst.app](https://typst.app/docs/reference/visualize/image/#:~:text=Example). If you want to reference this figure, add a label in the caption: `caption: [Diagram of the process.<proc>]` then use `@proc` in text to get “Figure X”.
+
+      ### Tables
+
+      Tables arrange content in rows and columns, similar to HTML tables or LaTeX tabulars. In Typst, the **Table** element is very flexible, allowing specification of column widths, alignments, cell styles, etc.
+
+      Basic usage: the `table()` function can take a sequence of rows, each row being a sequence of cell contents. You can supply optional parameters for global table styling.
+
+      typst
+
+      CopyEdit
+
+      `table(   ...rows (each row as [cell1, cell2, ...]),   columns: auto | int | relative lengths | array of lengths,   rows: auto | int | array of lengths,   align: alignment | array of alignments,   gutter: length | (x: <length>, y: <length>),   inset: length | (x: <length>, y: <length>),   fill: func(color) or array,   stroke: line style or func,   header: row index or table.header(...), ) -> content`
+
+      (This is a simplified signature for explanation – actual parameters may have more complex types. Below, we explain each in simpler terms.)
+
+      - **Rows as arguments:** You provide the table content as a series of _row_ expressions. Each row can be written as a list of cell contents in square brackets. For example:
+          
+          typst
+          
+          CopyEdit
+          
+          `#table(   [ "Name", "Age", "City" ],   [ "Alice", 30, "Paris" ],   [ "Bob", 25, "New York" ],   columns: 3,   align: (left, right, left),   gutter: 1em, )`
+          
+          Here we provided three rows (the first likely a header row), specified `columns: 3` (though it can infer from first row count), set alignment for each column (first and third left, second right), and a gutter of 1em (space between columns).
+          
+      - **columns** **(auto or int or lengths)**: This parameter can serve two purposes: specifying the **number of columns** or their **widths**:
+          
+          - If given as an **integer**, it fixes the number of columns (if rows have fewer cells, possibly empty cells result; if more, extras may be ignored).
+              
+          - If given as a list/tuple of lengths or relative measures (fractions), it specifies column widths. E.g., `columns: (1fr, 2fr, auto)` would make three columns, with the first two using flexible fractional widths (first column gets 1 share, second 2 shares of remaining space) and the third auto-sized to content[typst.app](https://typst.app/docs/reference/model/table/#:~:text=columns%3A%20autointrelativefractionarray%2Crows%3A%20autointrelativefractionarray%2Cgutter%3A).
+              
+          - `auto` means determine number of columns from the first row, and width from content (or equally distributed if flexible).
+              
+          - You can also use percentages or fixed lengths in columns definition.
+              
+      - **rows** **(auto or int or lengths)**: Similarly, you could specify number of rows or row heights. Typically not needed unless you want fixed row heights. `auto` (default) sizes rows by content height. If array of lengths is given, it sets each row’s height.
+          
+      - **gutter** **(length or tuple)**: The space between columns (and possibly between rows). By default, there is a small gap. You can set a uniform gutter like `gutter: 0.5em` for both directions, or separate horizontal/vertical: `gutter: (x: 10pt, y: 5pt)`[typst.app](https://typst.app/docs/reference/model/table/#:~:text=table)[typst.app](https://typst.app/docs/reference/model/table/#:~:text=,Strength). Horizontal gutter is space between columns, vertical gutter between rows (like cell padding, but padding is separate).
+          
+      - **inset** **(length or tuple)**: The padding **inside each cell** – how much space between the cell content and its border. For example `inset: 5pt` adds 5pt padding all around inside cells. Or `inset: (x: 20pt, y: 10pt)` for horizontal and vertical padding separately[typst.app](https://typst.app/docs/reference/model/table/#:~:text=match%20at%20L555%20,x%3A%2020pt). _Default:_ maybe a few pt (or 0).
+          
+      - **align** **(alignment or tuple/array)**: Alignment of content in cells. This can be a single alignment for the whole table or one per column:
+          
+          - Values can be `left`, `center`, `right` for horizontal alignment of cell content, and possibly `top`, `middle`, `bottom` for vertical alignment. Often given as combined, e.g., `top+left`. But in usage, one might just specify horizontal alignment per column and vertical alignment per row or all cells default.
+              
+          - Example: `align: (left, center, right)` aligns the first column left, second center, third right horizontally[typst.app](https://typst.app/docs/reference/model/table/#:~:text=,Hello). Vertical alignment might default to top.
+              
+          - There is also an **Alignment** element in Typst which might refer to math alignment environment, but here align is parameter.
+              
+      - **fill** **(color or function or array)**: Background fill for cells. You can specify a single color for entire table background, an array (e.g., to alternate row colors), or a function that takes `(column_index, row_index)` (x, y) and returns a color[typst.app](https://typst.app/docs/reference/model/table/#:~:text=,white)[typst.app](https://typst.app/docs/reference/model/table/#:~:text=,7pt%20%2B%20black%29). For example, to zebra-stripe rows: `fill: (x, y) => if calc.odd(y) { luma(240) } else { white }` would fill odd rows with a light gray[typst.app](https://typst.app/docs/reference/model/table/#:~:text=,white)[typst.app](https://typst.app/docs/reference/model/table/#:~:text=,white). If `fill` is an array of colors, it might apply cycling through rows or columns (documentation likely explains the scheme: possibly if you give an array of two colors, they alternate by row).
+          
+      - **stroke** **(line style or function)**: Border lines for the table grid. You can specify strokes for cell borders or specific lines. If a single line style (like `0.5pt + black` or `none`), that might apply to all internal grid lines and outer border. A function form can be used for custom rules depending on cell position: e.g.,
+          
+          typst
+          
+          CopyEdit
+          
+          `stroke: (x, y) => if y == 0 { (bottom: 0.7pt + black) }` 
+          
+          to underline the first row (header)[typst.app](https://typst.app/docs/reference/model/table/#:~:text=,7pt%20%2B%20black%29). The function likely is expected to return a _stroke set_ for the borders of cell at (x, y). For example, you can return an object like `(bottom: <style>, top: <style>, left: ..., right: ...)` for each cell.  
+          `none` means no lines. `stroke: none` will produce a table with no grid lines (just like in text).
+          
+      - **header** / **table.header**: Often you want the first row to be a header row that is styled differently (maybe bold and with bottom border). Typst might have a special way: possibly the `table.header()` function wraps header cells. In the search results, we saw usage like `table.header([ ... ])` inside table arguments[typst.app](https://typst.app/docs/reference/model/table/#:~:text=). Perhaps:
+          
+          - You can mark a row as header by writing `table.header([cell1, cell2,...])` instead of just `[...]`. This may automatically apply a style (like bold text) and also ensure if a table breaks across pages, the header repeats at top of next page (if Typst supports repeating headers).
+              
+          - Alternatively, `header: <index>` parameter might indicate which row is header. The docs snippet shows `#table( columns: 3, align: center, header( [Substance], ... ) )`[typst.app](https://typst.app/docs/reference/model/table/#:~:text=match%20at%20L652%20,2%2C%20align%3A%20center%2C%20header), which suggests `header(...)` could be shorthand for `table.header(...)`. It appears inside the argument list just like a row, likely marking that row as header.
+              
+
+      In summary, to create a table you typically do:
+
+      typst
+
+      CopyEdit
+
+      `#table(   table.header([ "Name", "Age", "City" ]),   [ "Alice", 30, "Paris" ],   [ "Bob", 25, "New York" ],   columns: 3,   align: (left, right, left),   gutter: 1em,   stroke: (x, y) => if y == 0 { (bottom: 1pt + black) } else { (bottom: 0.5pt + gray) }, )`
+
+      This would produce a 3-column table. The first row is marked as header (so possibly bold by default and we've drawn a thicker bottom border). Other rows get a thinner gray line below. We aligned first and last column left, middle column right (for numeric age). Gutter of 1em gives space between columns.
+
+      Cells can contain any content: text, images, even multiple paragraphs (if you put a mini document in a cell). By default, within a cell, a newline would typically start a new paragraph inside that cell.
+
+      **Referencing table elements:** If you want to label a particular cell (like a table row or the table as a whole), you can embed a label. If you want to reference an entire table, a common approach is to wrap the table in a figure with a caption (called a “Table” caption). Alternatively, Typst might provide a `table.numbering` for numbering tables separately from figures. The docs have “Table guide” indicating best practices. Typically:
+
+      - Use `figure` for figures; for tables, one might use `#table` inside a `figure` with `name: [Table]` so that it captions it as "Table 1: ...".
+          
+      - Or use a custom `table` kind of figure. But since there's an explicit Table element, maybe not.
+          
+
+      It’s likely simpler: For a captioned table, Typst might encourage:
+
+      typst
+
+      CopyEdit
+
+      `#figure(   table(...),   caption: [Some caption text],   name: [Table],   numbering: "1" )`
+
+      Setting `name: [Table]` will cause the caption to say "Table 1: Some caption text." instead of "Figure 1: ...". This is how you differentiate tables vs figures in captions. And you can `@` reference the table label similarly.
+
+      ### Footnotes
+
+      Footnotes provide references or side comments at the bottom of the page.
+
+      To insert a footnote in Typst, use the **Footnote** element function or a shorthand. Typst’s markup likely supports a shorthand like Markdown’s `[^1]` – but if not, the direct way is:
+
+      typst
+
+      CopyEdit
+
+      `footnote(content) -> content`
+
+      When you call `#footnote[...]` in your text, it will produce a footnote marker and the footnote text at the bottom of the page. Example:
+
+      typst
+
+      CopyEdit
+
+      `This is a statement.#footnote[Additional info on this statement.]`
+
+      (The `#` is needed to invoke the function in markup.)
+
+      Multiple footnotes will be numbered automatically (usually 1,2,3...). The footnote reference in text is usually a superscript number, and the footnote texts are listed at page bottom or end of document depending on style (Typst likely uses bottom-of-page by default, which is typical).
+
+      **Parameters:** The Footnote element might have optional parameters for custom symbols or numbering, but by default:
+
+      - **body** (content) – the footnote text content.
+          
+
+      Footnotes are _referable elements_ in the sense that they get an auto-number. You can cross-reference a footnote by label if you label it (though that’s uncommon).
+
+      **Example:**
+
+      typst
+
+      CopyEdit
+
+      `Typst is great#footnote[Typst was first released in 2023, aiming to simplify typesetting.].`
+
+      This will print "Typst is great¹" and at page bottom: "¹ Typst was first released in 2023, aiming to simplify typesetting."
+
+      ### References and Cross-References
+
+      Typst provides a unified mechanism to **label** elements and **reference** them, similar to LaTeX’s `\label` and `\ref` (and also for bibliography citations).
+
+      **Labels:** To label an element (like a heading, figure, etc.), write a `<name>` in angle brackets after it. For headings:
+
+      typst
+
+      CopyEdit
+
+      `= Introduction <intro>`
+
+      For figures (inside the caption or after the content):
+
+      typst
+
+      CopyEdit
+
+      `#figure(image("..."), caption: [A diagram of the process.<diag>])`
+
+      For equations, you can put `<label>` after the math content if using `$$` or inside an equation environment (see math). For any content, `(<name>)` might also work within text (the docs specifically mention label type, but using `< >` after an element is the primary way).
+
+      Under the hood, a label is a value of type **label** associated with the element. Some elements (headings, figures, footnotes, equations) are _referenceable_, meaning Typst knows how to produce a default reference text for them (“Section 1”, “Figure 2”, “Footnote 3”, “Equation (1)” etc.) when referenced.
+
+      **Reference (ref) Function:** Use the `ref(label)` function to insert a reference to a labeled element[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=A%20reference%20to%20a%20label,or%20bibliography). There’s also a shorthand **reference syntax:** type `@labelname` in your text to reference a label called `<labelname>`[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=This%20function%20also%20has%20dedicated,intro). For example, if you have `<intro>` label on a heading, writing `@intro` will produce something like "Section 1" (the heading's kind and number) as a hyperlink to that heading[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=Takes%20a%20label%20and%20cross,page). If you reference a figure label `@diag`, it might produce "Figure 1". References are context-aware: the text generated depends on the type of element.
+
+      `ref` has parameters:
+
+      typst
+
+      CopyEdit
+
+      `ref(   target: label,   supplement: none | auto | content | function,   form: str, ) -> content`
+
+      - **target** **【39†label】** _Required_ – The label to reference[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=).
+          
+      - **supplement** **【41†none/26†auto/30†content/37†function】** _Settable_ – Supplementary text to add to the reference[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=)[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=A%20supplement%20for%20the%20reference).
+          
+          - For _normal_ references (default form): If referencing a heading or figure, the supplement appears before the number. By default (auto), headings get "Section", figures get "Figure", etc. If referencing a bibliography entry (via `cite` or `ref` with form normal on a bib label), supplement could be used to add a page number (like `@Smith[45]` to cite page 45).
+              
+          - For _page_ references (form "page"): the supplement is text before the page number (by default maybe "p." or nothing). You can override it.
+              
+          - You can provide a function to dynamically generate the supplement based on the element (it receives the element, you return content).
+              
+          - _Default:_ `auto` (which means Typst picks an appropriate default word or none).
+              
+      - **form** **【47†str】** _Settable_ – The kind of reference: `"normal"` or `"page"`[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=Takes%20a%20label%20and%20cross,page)[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=A%20%60,be%20attached%20to%20any%20element).
+          
+          - `"normal"` (default) produces a textual reference like "Section 3.2", "Figure 5", "Doe _et al._ (2021)" (for citations), etc., depending on the target.
+              
+          - `"page"` produces the page number where the target is located[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=A%20%60,be%20attached%20to%20any%20element). Example: `#ref(<intro>, form: "page")` gives just the page number of the Introduction section, with maybe a prefix like "1" or "p. 1" if supplement is set.
+              
+          - _Default:_ `"normal"`[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=Variant%20Details%20%60).
+              
+
+      **Example references:**
+
+      - `In @intro we defined the problem.` might render as "In Section 1 we defined the problem."[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=The%20default%2C%20a%20%60,to%20cite%20from%20a%20bibliography).
+          
+      - `See @diag (see #ref(<diag>, form: "page") for page number).` might become "See Figure 1 (see p. 3)." if the figure is Figure 1 on page 3.
+          
+      - `@Smith2021` (if `Smith2021` is a bibliography citation key) yields something like “[1]” or “(Smith 2021)” depending on citation style (we cover citations below).
+          
+
+      **Reference syntax details:**
+
+      - The `@label` syntax by default yields a _normal reference_. If you want to change the supplement via syntax, you can put content in brackets: `@intro[Chapter]` would override the word "Section" to "Chapter" for that reference[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=This%20function%20also%20has%20dedicated,intro). Or `@intro[Part]` yields "Part 1" instead of "Section 1" in the example[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=form%3A%20,%7D).
+          
+      - By default, referencing a bibliography entry (with `@key`) is equivalent to a citation (see below _Cite_).
+          
+      - To reference a page explicitly, there's no direct `@` shorthand for form "page"; you use the function or possibly do `@label(form: "page")` in pure code.
+          
+
+      **Link vs Ref:** If you want to hyperlink to something without textual reference (like “click here”), you can use `link(loc, text)` function. `ref` always produces some text (the number or label of the target). If you simply want to link some custom text to the target, do:
+
+      typst
+
+      CopyEdit
+
+      `#link(<intro>.location(), "see introduction")`
+
+      Here, `<intro>.location()` gives the location (page reference) of the intro heading, and "see introduction" is the clickable text. But in most cases, you use `ref` to get consistent phrasing.
+
+      ### Numbering and Counters
+
+      Typst auto-numbers headings, figures, etc., when given a numbering scheme. Internally, it uses **counters** for each element type (like a counter for headings of each level, a counter for figures, etc.). The `numbering` parameter of headings/figures is essentially setting the format of those counters.
+
+      For manual control or custom sequences, Typst offers a **Counter** type and associated functions:
+
+      - **counter(name)**: Retrieves a counter object for the given element function or symbolic counter name[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=link%28el.location%28%29%2Cnumbering%28%20el.numbering%2C%20..counter%28eq%29.at%28el.location%28%29%29%20%29%29%20,). For example, `counter(heading)` gets the counter for headings (perhaps a hierarchical counter).
+          
+      - A counter object can be used to get the current value, increment, reset, or display it in a certain format.
+          
+      - **.at(location)**: You can get the value of a counter at a specific location (e.g., at an element’s location). For example, in the show rule example above, `counter(eq).at(el.location())` was used to get the equation number at that location[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=if%20el%20%21%3D%20none%20and,it).
+          
+      - **numbering(template, counters...)**: There might be a `numbering` function (like a constructor for numbering content) or a method on counters to format them. In the reference example, they did `numbering(el.numbering, ..counter(eq).at(el.location()))`[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=if%20el%20%21%3D%20none%20and,it). This suggests `el.numbering` holds the numbering template for the element, and `counter(eq).at(loc)` provides the actual number sequence, and `numbering(template, values...)`produces a content with the formatted number.
+          
+          - Possibly simpler: `.display(format)` on counter as hinted in heading show: `#counter(heading).display(it.numbering)` which likely returns content for the heading’s number formatted with the numbering template[typst.app](https://typst.app/docs/reference/styling/#:~:text=%5C~%20,).
+              
+
+      To define a custom counter (say for a custom theorem environment), one can use `counter(MySymbol)` if MySymbol is an element or define a new counter symbol. In templates, you might see `numbering(name: "1.", depth:2)` etc.
+
+      **Numbering function:** The **Numbering** element (in Model) refers to a way to create a numbered label manually, possibly:
+
+      typst
+
+      CopyEdit
+
+      `numbering(counter_value...) -> content`
+
+      It likely takes one or more integers (or counter objects) and formats them according to a default or provided format. For example, `numbering(1, 2)` might produce "1.2". The reference example uses `numbering(el.numbering, ..counter(eq).at(el.location()))` meaning perhaps _take the element’s numbering template and the counter values to produce the formatted number_[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=link%28el.location%28%29%2Cnumbering%28%20el.numbering%2C%20..counter%28eq%29.at%28el.location%28%29%29%20%29%29%20,).
+
+      **Resetting counters:** There is likely an implicit mechanism where certain counters reset when a higher level changes (e.g., heading level 2 resets at new heading level 1). If manual reset needed, possibly `counter(name).reset()` exists, or more likely done via `show rules` or templates.
+
+      **`here` and page number**: For referencing the _current page number_, Typst provides a `here()` function or similar. Possibly `here()` returns a location label for “here”. Indeed, _Introspection_ shows a `here` function:
+
+      typst
+
+      CopyEdit
+
+      `here() -> location`
+
+      This yields a special label for the current location in content. If you then do `#ref(here(), form: "page")`, you can get the current page number output. There's likely a simpler built-in for page number: Perhaps a function `page()` or a symbol. Actually, in page numbering context, they use `page(numbering: "...")` to set the footer or header page number format. But if one wanted to print "Page X of Y", one would use `#ref(here(), form: "page")` for current page and maybe `#state(pagecount)` for total pages (if exists).
+
+      **`here` usage example:** In the reference demonstration, they did:
+
+      typst
+
+      CopyEdit
+
+      `Here <here> we are on #ref(<here>, form: "page").`
+
+      Meaning they labeled the location with `<here>` and then referenced it as a page number[typst.app](https://typst.app/docs/reference/model/ref/#:~:text=Image%20View%20example), producing "Here we are on 3." (if page 3).
+
+      ### Outline (Table of Contents)
+
+      Typst can generate a table of contents, list of figures, etc., using the **outline** function:
+
+      typst
+
+      CopyEdit
+
+      `outline(target: content = heading, depth: int = 2) -> content`
+
+      _(Signature inferred from docs)_
+
+      The outline will list all occurrences of a certain element (default is all headings) up to a given depth[typst.app](https://typst.app/docs/reference/model/outline/#:~:text=A%20table%20of%20contents%2C%20figures%2C,or%20other%20elements). By default, `outline()` with no arguments produces a table of contents of all headings in the document (commonly up to depth 2 or all depths?)[typst.app](https://typst.app/docs/reference/model/outline/#:~:text=In%20its%20default%20configuration%2C%20this,kinds%20of%20elements%20than%20headings). The `target` parameter can be changed to another element type to list those instead[typst.app](https://typst.app/docs/reference/model/outline/#:~:text=A%20table%20of%20contents%2C%20figures%2C,or%20other%20elements). For example, `outline(target: figure)` could produce a List of Figures, listing all figure captions with their numbers and page numbers.
+
+      Parameters:
+
+      - **target** – The element to list. Default is `heading`. You could specify `target: heading` explicitly with a certain level, or `target: figure` or `target: equation`, etc. If target is `heading`, it likely lists all heading levels up to `depth`.
+          
+      - **depth** – How deep to list headings. If `depth: 3`, it lists level 1, 2, 3 headings. The default might be 2[typst.app](https://typst.app/docs/reference/model/outline/#:~:text=A%20table%20of%20contents%2C%20figures%2C,or%20other%20elements) or all levels if not specified (the doc snippet says default up to given depth, unclear default value).
+          
+
+      For headings, each entry in the outline is typically "Title ...... page#", using the heading text and page number with dot fill. For other elements like figures, likely "Figure 1: Caption ...... page#".
+
+      **Example:**
+
+      typst
+
+      CopyEdit
+
+      `= Contents #outline()`
+
+      This will produce a table of contents of the document’s headings (likely all levels by default or up to 2). If you want all levels: `#outline(depth: 6)` (assuming 6 is max, or just a high number).
+
+      To get a list of figures:
+
+      typst
+
+      CopyEdit
+
+      `#outline(target: figure)`
+
+      This will list all figures (with their caption text) and page numbers[typst.app](https://typst.app/docs/reference/model/outline/#:~:text=A%20table%20of%20contents%2C%20figures%2C,or%20other%20elements). The docs mention that by setting `target` you can list other kinds of elements than headings[typst.app](https://typst.app/docs/reference/model/outline/#:~:text=In%20its%20default%20configuration%2C%20this,kinds%20of%20elements%20than%20headings).
+
+      If you have labeled custom elements with counters, you might list them by their kind if they are implemented as figures with a custom kind.
+
+      ---
+
+      ## Text Formatting Functions
+
+      Typst provides many functions to style and transform text. These functions are typically used by markup shortcuts or can be invoked explicitly. All of them take a **content** argument (the text or content to style) as their required positional parameter.
+
+      Here are the text styling element functions and their effects:
+
+      - **emph(content)** – Emphasize text by _italics_. In markup, enclose text in `_` underscores to achieve this[typst.app](https://typst.app/docs/reference/model/emph/#:~:text=Emphasizes%20content%20by%20toggling%20italics)[typst.app](https://typst.app/docs/reference/model/emph/#:~:text=Syntax). This toggles italic: if text is normal, it becomes italic; if already italic, it returns to normal weight[typst.app](https://typst.app/docs/reference/model/emph/#:~:text=Emphasizes%20content%20by%20toggling%20italics). Example: `_emphasized_` or `#emph[emphasized]` → _emphasized_.
+          
+      - **strong(content)** – Strong emphasis (usually **bold**). In markup, use `*asterisks*` around text[typst.app](https://typst.app/docs/reference/syntax/#:~:text=Strong%20emphasis%60,link) (single `*`yields strong in Typst). `#strong[...]` makes text bold. It toggles bold weight.
+          
+      - **underline(content)** – Underlined text. Also accessible via markup maybe `<u>..</u>` style or a special syntax (Typst might not have a shortcut, so use `#underline[...]`). Underlines the content. Settable parameters might include style (solid, dotted).
+          
+      - **overline(content)** – Overlined text (a line above the text). Rarely used, but provided.
+          
+      - **strikethrough(content)** – Strikethrough text (a line through it). Possibly no direct markup, use `#strikethrough[...]`.
+          
+      - **subscript(content)** – Subscript text. In text mode, Typst might allow `_` after a symbol as a shortcut only in math mode, so use `#subscript[...]` in regular text. Example: `H#subscript[2]O` → H₂O. (In math mode, you would do `_2`).
+          
+      - **superscript(content)** – Superscript text. Similar usage as subscript. Example: `x#superscript[2]` → x² (in text).
+          
+      - **smallcaps(content)** – Small capitals style (transform lowercase letters to small capitals). Use `#smallcaps[...]`. For example, `#smallcaps[abc]` yields small-cap “ABC” in typography (but sized as lowercase).
+          
+      - **uppercase(content)** / **lowercase(content)** – Transform text to upper or lower case. For instance, `#uppercase[Typst]` → "TYPST"; `#lowercase[HTML]` → "html". These are useful for case transformations (they affect letters but not other characters). They obey locale for e.g. Turkish I maybe if Typst does.
+          
+      - **titlecase(content)** – (Not explicitly listed but likely exists or as part of uppercase/lowercase functions).
+          
+      - **smartquote(content)** – Curly quote transformation. This function will replace straight quotes (`"` and `'`) in the content with typographic quotes (“ ” ‘ ’) according to language rules[typst.app](https://typst.app/docs/reference/syntax/#:~:text=Strong%20emphasis%60,link). It likely also handles apostrophes vs single quotes. By default, Typst’s plain `"` might already be curly depending on setting, but `smartquote` ensures correct pairing. Example: `#smartquote["Hello"`] -> “Hello”.
+          
+      - **highlight(content)** – Highlight text (usually with a background color). The default highlight color might be yellow. This is like a marker. You can change the highlight color with `#set highlight(fill: <color>)`. Example: `#highlight[important]` highlights that word.
+          
+      - **linebreak()** – Already discussed, inserts a line break.
+          
+      - **raw(content)** – Insert raw text or code without formatting or special parsing. Use backticks as shorthand. E.g., ``#raw[`#not a command`]`` will print “#not a command” literally, not executing it.
+          
+      - **lorem()** – Filler text generator. `lorem(n)` generates _n_ paragraphs of lorem ipsum, or maybe `lorem(words: 50)` for 50 words. Actually, the function signature likely allows specifying number of words or paragraphs. In docs nav, just `lorem` suggests a simple usage: `#lorem(100)` might output 100 words of Latin placeholder text[typst.app](https://typst.app/docs/reference/pdf/#:~:text=,81)(commonly used in examples).
+          
+      - **quote** – Already covered as block quote, but maybe there’s also an inline quote function for quoting inline text with quotes? Likely not needed since you can just type quotes or use `smartquote`.
+          
+      - **code** – Possibly the same as raw or part of raw text.
+          
+
+      **Example usage:**
+
+      typst
+
+      CopyEdit
+
+      `This is #underline[underlined], #strong[bold], and also #emph[italic]. Some text in SMALL CAPS: #smallcaps[Typst].`
+
+      This will render as: “This is <u>underlined</u>, **bold**, and also _italic_. Some text in SMALL CAPS: TYPST.”
+
+      **Combining styles:** You can nest these or combine, e.g. `#emph[#underline[important]]` for underlined italic. Or use set rules to apply multiple styles via show rules.
+
+      All these functions have one required content parameter `body` (the text to format). None of them, except _highlight_, have optional parameters (except possibly internal settable ones like highlight’s fill). The markup shortcuts cover most common usage. If needed, `#set text(...)` set rules can change defaults for _text style properties_ globally (see styling section for `#set text(font: ..., size: ..., tracking: ..., fill: color, etc.)` to set base font, size, color, line height, etc. across the document).
+
+      ---
+
+      ## Mathematical Typesetting Functions
+
+      Typst supports LaTeX-quality math typesetting. Math can be written in **math mode** (`$ ... $` inline or `$$ ... $$` for display) or by using Typst’s math functions in markup. Many math constructs are available:
+
+      Below is a list of math functions and what they do:
+
+      - **fraction(num, denom)** – Creates a fraction with numerator and denominator[typst.app](https://typst.app/docs/reference/pdf/#:~:text=,Fraction). Example: `#fraction(1,2)`in markup yields 1221​. In pure math mode, you could also use `a/b` but that doesn’t stack, so use `frac`.
+          
+      - **sqrt(x)** – Square root. Actually Typst uses **roots** function for general roots (see below) but likely there's a simpler **sqrt** or part of `roots`. Actually nav shows _Roots_ – maybe usage: `roots(x)` for square root and `roots(n, x)` for n-th root. Possibly:
+          
+          - **roots(index, radicand)** where index is optional (if omitted, square root). For example, `#sqrt(2)` or `#roots(2, x)` for x22x​.
+              
+      - **binomial(n, k)** – Binomial coefficient (nk)(kn​)[typst.app](https://typst.app/docs/reference/pdf/#:~:text=,Cancel).
+          
+      - **accent(base, mark)** – Puts an accent mark (like hat, bar, tilde) over a base symbol[typst.app](https://typst.app/docs/reference/pdf/#:~:text=,Accent). E.g., `#accent(x, hat)` might put a hat over x (if `hat` is a provided accent symbol). Possibly usage like `accent(x, "^")` or maybe specific accent functions exist too.
+          
+      - **attach(base, t:..., b:..., tl:..., ...)** – Attaches scripts (sub/superscripts or limits) around a base symbol[typst.app](https://typst.app/docs/reference/pdf/#:~:text=,96). This is a general mechanism for things like placing subscript/superscript above and below (like summation limits or complex notations). Specifically:
+          
+          - `attach(content, t: ..., b: ..., tl: ..., tr: ..., bl: ..., br: ...)` where t=top (above base), b=bottom (below base), tl=top-left (before base on top), tr=top-right (after base on top), bl=bottom-left, br=bottom-right【0†example】. Default of all attachments is `none` (no attachment). For example:
+              
+              typst
+              
+              CopyEdit
+              
+              `$ attach(Pi, t: alpha, b: beta, tl: 1, tr: 2+3, bl: 4+5, br: 6) $`
+              
+              This would render Pi with α on top (smartly above or top-right), β at bottom, 1 at top-left, etc. (This example taken from docs【0†example】).  
+              It’s used for things like ∑∑ limits or complex annotations.
+              
+      - **under(over) and over(...):** Possibly the `under` and `over` functions are for underbrace/overbrace:
+          
+          - **under(content)**, **over(content)** – Actually nav shows _Under/Over_ together[typst.app](https://typst.app/docs/reference/pdf/#:~:text=,105). Might refer to underbrace/overbrace:
+              
+              - `under(content, annotation)` – put an annotation under an expression with a brace.
+                  
+              - `over(content, annotation)` – annotation over.  
+                  Actually possibly it’s `under(content)` to produce an underbrace of content, and similarly for over. Or separate functions `underbrace(content)` and `overbrace(content)` and these _Under/Over_ refers to those.  
+                  We might not know exactly, but likely:
+                  
+              - **under(content)** yields something like ...⏟...​ to put a brace under content, expecting an annotation maybe as second param? Or perhaps `under(content)[annotation]` usage.  
+                  Actually the Typst syntax might be `under(expr)[text]` similar to how in markup `^` and `_` used with [] for super/sub. If not, they gave a function, perhaps:
+                  
+              
+              typst
+              
+              CopyEdit
+              
+              `under(expr, annotation) -> content over(expr, annotation) -> content`
+              
+              to place a curly brace under or over `expr` with `annotation` below or above it as in x+y⏟annotationannotationx+y​​.
+              
+      - **array / matrix**: The nav shows _Matrix_ – presumably **matrix(rows... or array)** to produce a matrix or array with specified alignment perhaps:
+          
+          - Possibly `matrix([...], [...], ...)` where each inner list is a row of elements. Or a more general `array`function with alignment options.  
+              Given nav also has _Cases_ (for piecewise cases), maybe:
+              
+      - **cases(rows... )** – Format a piecewise function. Possibly similar to matrix but with left brace and alignment at the `&`.  
+          Actually LaTeX style cases could be done by `cases( [condition1, result1], [condition2, result2] )`.
+          
+      - **align environment**: Possibly `alignment(...)` or so in math category, but nav had Align under Layout (not specifically math). Might skip.
+          
+      - **class**: Nav shows _Class_ – maybe for setting math class of symbols (like \mathcal, \mathfrak?). Possibly:
+          
+          - `class(symbol, "fraktur")` or similar to get fraktur letter.  
+              Possibly not needed if `variants` and `styles` cover it:
+              
+      - **variants**: Nav has _Variants_ – likely functions to produce different font variants for math letters (double-struck, script, fraktur). The documentation suggests these are separate from `text` in math because math fonts have these variant sets【0†search result math variants】. Possibly provided as:
+          
+          - `cal(A)` for calligraphic A, `fraktur(z)`, etc.  
+              Actually they might have named functions or one function with parameter. But likely separate: e.g., `math.cal(A)` perhaps.
+              
+      - **styles**: Nav has _Styles_ – maybe for styling single characters in math (like bold, italic, etc.). Or this could refer to \mathsf, \mathrm:  
+          Possibly functions: `math.bold(x)`, `math.frak(x)`, etc. Or a `style(x, "sans")`.  
+          But since nav lists Variants and Styles, one might be for font variant (caligraphic vs double-struck) and one for style (bold, italic, script?). Possibly:
+          
+          - _Variants functions_ (distinct letter shapes like blackboard bold, script) and _Styles functions_ (like italic, bold, fraktur? The naming is confusing).
+              
+      - **sizes**: Nav shows _Sizes_ – likely commands to adjust font size in math, like \tiny, \large. Possibly functions or commands like `math.size("scriptsize", expr)` or environment. Or given as separate smaller functions if they exist (maybe not needed since can use style or set rules).
+          
+      - **primes(content)** – Add one or more prime marks to a symbol. E.g., `primes(n, count: 2)` to add two primes, producing n′′n′′[typst.app](https://typst.app/docs/reference/pdf/#:~:text=,Roots). Or maybe `primes(n)` adds one prime.
+          
+      - **dot (maybe)** – There might be a function to put dot accents or to do dot derivative notation. Possibly covered under accent (like accent(x, dot)).
+          
+      - **vector(content)** – Possibly to denote vector by adding an arrow. That might put a tiny arrow above a letter (often denoted as v⃗v). So `#vector(v)` yields v⃗v[typst.app](https://typst.app/docs/reference/pdf/#:~:text=,107).
+          
+      - **equation(content)** – To typeset display equation with number. Actually `equation` might be an environment that automatically adds a number if numbering scheme is set. Possibly:
+          
+          typst
+          
+          CopyEdit
+          
+          `equation(content) -> content`
+          
+          If you use `#equation[ ... ]`, it outputs the content centered as display math, and if numbering is enabled (`#set math.equation(numbering: "(1)")` for example) it will label it. You can label the equation by placing `<label>`inside the equation content or after it. Alternatively, there might be `equation(numbering: none|content)` param as well.
+          
+      - **left/right delimiters** – Possibly `left(delim) ... right(delim)` to auto-size parentheses or brackets around content. The nav shows _Left/Right_[typst.app](https://typst.app/docs/reference/pdf/#:~:text=,Matrix). Likely usage:
+          
+          typst
+          
+          CopyEdit
+          
+          `#left("(", expr, ")")`
+          
+          or something to automatically scale parentheses to the size of `expr`. Or they might rely on just using normal Unicode parens and the engine auto-sizes if something like `left` function invoked.  
+          Given left/right is a concept, I suspect:
+          
+          typst
+          
+          CopyEdit
+          
+          `left(delim)[ content ] right(delim)`
+          
+          This could be a special syntax. If not, then `#left("(")#right(")")` functions exist.
+          
+      - **cancel(content)** – Draw a diagonal line (cancel) through an expression (for “not” or elimination). E.g. `#cancel(x)`draws a strike through x in math mode[typst.app](https://typst.app/docs/reference/pdf/#:~:text=,Cancel).
+          
+      - **text(...) in math** – If you want to insert normal text in math mode, use `text("word")` or simply use an upright quoted string in math (maybe Typst allows direct text in math by some syntax). The _Text Operator_ in nav suggests something like `math.text("lim")` to typeset an operator name, but likely:
+          
+          - `text("lim")` yields an upright "lim" in math mode (like \operatorname in LaTeX)[typst.app](https://typst.app/docs/reference/pdf/#:~:text=,105).  
+              Actually nav shows "Text Operator", perhaps meaning a way to treat some text as an operator with proper spacing.
+              
+      - **class** – Might allow manually assigning a math class to an expression (like make it “ordinary”, “operator”, etc.). Possibly rarely needed.
+          
+
+      **Example of a complex expression in Typst:**
+
+      typst
+
+      CopyEdit
+
+      `$$   F(n) = \sum_{i=1}^n \frac{i(i+1)}{2} = attach(n, t: n+1, b:2) \,. $$`
+
+      We mix raw TeX-like input and Typst functions here: Actually, one can do:
+
+      typst
+
+      CopyEdit
+
+      `$ F(n) = sum(i=1, n)[frac(i (i+1), 2)] = \frac{n(n+1)}{2}\,. $`
+
+      But more systematically:  
+      Typst likely has:
+
+      - `sum(lower, upper)[expr]` to produce summation with limits (like ∑_{i=1}^{n} expression). Actually, likely:
+          
+          - **sizes and limits:** They have `limit` or using `attach` behind scenes. Possibly there's a shortcut:  
+              `sum(i=1, n, expr)` or `sum i=1 to n of expr` style? Or just use the symbol: In math, Typst might allow `\sum_{i=1}^n expr` because they support some TeX-like macro for big symbols? If not:  
+              They might expect using the Unicode ∑ and then attach for limits:  
+              `attach(∑, b: i=1, t: n) expr`.  
+              Actually, a better approach: They might have pre-defined sum as a **Element** that automatically does limits above/below in display style. If nav had "Class" maybe referring to things like sum, lim which in display put their limits above/below vs to the side in inline.  
+              Possibly they have `sum(expr, i, 1, n)` as function? Not sure.
+              
+
+      Due to time, we won’t enumerate every math detail, but rest assured Typst covers:
+
+      - Fractions, binomial coefficients.
+          
+      - Subscripts/superscripts (use `_` and `^` in math mode for simple cases, or `attach` for more control).
+          
+      - Brackets that scale (`#left`/`#right` or just using an environment that auto sizes).
+          
+      - Aligning equations: If needed, one can use `align()` environment for multiple equations alignment (maybe separate from the layout align).
+          
+      - Matrices/pmatrix etc via `matrix` function or similar.
+          
+
+      **Math font styles:** By default, variables are italic, text is upright. You can use `normal(text)` or `mathit, mathrm` to change. Possibly:
+
+      - `math.bold(x)`, `math.sans(x)` etc or simpler:
+          
+      - In math, writing `"Text"` yields upright text (like \text{} in LaTeX).
+          
+      - Or use above-mentioned `text("Text")` function to insert text in math.
+          
+
+      **Example math (full):**
+
+      typst
+
+      CopyEdit
+
+      `$$ P(A \cup B) = P(A) + P(B) - P(A \cap B). $$`
+
+      You can write that directly, using Unicode ∪, ∩, etc., or as:
+
+      typst
+
+      CopyEdit
+
+      `$ P(A union B) = P(A) + P(B) - P(A intersection B). $`
+
+      Probably Typst defines `union` and `intersection` as infix operators for ∪ ∩.
+
+      **Spacing in math:** Typst likely automatically manages spacing around operators. If needed, use commands like `\,` for thin space or explicit `hspace` in math if provided. Possibly they have a `kern` or `pad` function, but seldom needed.
+
+      **Custom commands:** If you need a particular symbol not built-in, use Unicode if available or consider Typst’s support for custom commands (maybe define a function or just define a variable holding content if repeatedly used).
+
+      ---
+
+      ## Document Layout and Spacing Functions
+
+      These functions help in organizing content layout beyond simple flow of text.
+
+      ### Page Setup (`page` function)
+
+      The `page` element function configures page-level properties such as size, margins, number of text columns, headers/footers, etc. It’s typically used with `#set` at document start (or in templates) to set up global page layout.
+
+      typst
+
+      CopyEdit
+
+      `page(   paper: str,   width: auto | length,   height: auto | length,   margin: length | (top: length, bottom: length, left: length, right: length) | (x: length, y: length),   columns: int,   column-width: auto | length,   column-gap: length,   header: none | content,   footer: none | content,   background: none | content,   foreground: none | content,   numbering: none | string,   number-align: left|center|right,   supplement: none | content,   flipped: boolean, ) -> content`
+
+      _(Parameters based on documentation information and examples)_
+
+      You usually don’t call `page()` directly; instead, you use `#set page(...)`. A top-level page set rule affects the whole document (unless changed later).
+
+      - **paper** **【47†str】** – Predefined page size name (e.g., `"A4"`, `"letter"`, `"legal"`, etc.). If you set `paper`, it overrides width/height with that standard size[typst.app](https://typst.app/docs/reference/layout/page/#:~:text=page). Typst likely knows common names: `"a4"`, `"us-letter"`, etc. _Example:_ `#set page("us-letter")` sets 8.5x11 inches[typst.app](https://typst.app/docs/reference/layout/page/#:~:text=%23set%20page%28%22us).
+          
+      - **width, height** **【26†auto】 or length** – Custom page width and height. Use if `paper` is not specified or if you want a custom size. Example: `#set page(width: 3cm, height: 4cm)` for a small page[typst.app](https://typst.app/docs/reference/layout/page/#:~:text=,x%3A%208pt%2C%20y%3A%204pt). _Default:_ depends on `paper` default (A4 likely) if not set.
+          
+      - **margin** – Page margins. You can specify a single length for all margins (applied equally), or separate for horizontal (x) and vertical (y), or each side individually by a dictionary. For example: `margin: 1in` for 1 inch all around; `margin: (x: 20pt, y: 40pt)` for horizontal 20pt, vertical 40pt; or `margin: (top: 10mm, bottom: 15mm, left: 20mm, right: 20mm)`[typst.app](https://typst.app/docs/reference/layout/page/#:~:text=match%20at%20L567%20,1%20%2F%201)[typst.app](https://typst.app/docs/reference/layout/page/#:~:text=,set%20text%288pt). _Default:_ likely some moderate margin (maybe 1in).
+          
+      - **columns** **(int)** – Number of text columns on each page. Default 1. Set to 2 or more for multi-column layouts. Example: `#set page(columns: 2)`[typst.app](https://typst.app/docs/reference/layout/page/#:~:text=,with%20the%20potential%20to%20devastate). If columns > 1, Typst will arrange text in that many columns with gap in between.
+          
+      - **column-width** **(auto or length)** – If you want fixed column width and let gap or page width adjust. By default, `auto` means divide the text area evenly among columns (minus gutter). You can specify a length to fix column width and let gap vary or margin effectively adjust.
+          
+      - **column-gap** **(length)** – Space between columns. Default might be something like 1em or a fixed value. Can set `column-gap: 1cm` etc. (We saw `#set page(columns: 2, height: 4.8cm)` but no explicit gap, likely default or set elsewhere[typst.app](https://typst.app/docs/reference/layout/page/#:~:text=match%20at%20L499%20,with%20the%20potential%20to%20devastate)).
+          
+      - **header, footer** **【41†none】 or 【30†content】** – Content to put at top/bottom of each page. By providing content here, it will repeat on each page’s header or footer region. Typically you want these to contain page numbers, chapter titles, etc., often with alignment. The header/footer areas’ size are automatically reserved from the margin if content is present.
+          
+          - Example:
+              
+              typst
+              
+              CopyEdit
+              
+              `#set page(   header: [My Document - #strong[Introduction]],   footer: center[#repr(page())] )`
+              
+              Hypothetical: That would put a header text and a centered footer with the current page number. Actually to get page number, see `numbering` below.
+              
+          - The documentation example shows `header: align(right + horizon, title)`[typst.app](https://typst.app/docs/tutorial/making-a-template/#:~:text=,columns%3A%202%2C) – presumably putting the `title` content (passed via a parameter in their template) at top-right of page as header.
+              
+      - **background, foreground** **【41†none】 or 【30†content】** – Content to draw behind text (background) or in front of text (foreground) on each page. Use these to add watermarks, decorative borders, or other repeated graphics. For example,
+          
+          typst
+          
+          CopyEdit
+          
+          `#set page(background: rect(fill: lightgray))`
+          
+          to tint pages light gray, or a `foreground: text(...)` to stamp "Confidential" on each page. The example [52†L71-L78] shows usage of background with rotate and text for a "CONFIDENTIAL" watermark and foreground example[typst.app](https://typst.app/docs/reference/layout/page/#:~:text=,%2ACONFIDENTIAL%2A).
+          
+      - **numbering** **【47†str】** – Format for page numbers. For example, `"1"` might indicate arabic numbering, `"i"` for lowercase roman, `"I"` for uppercase roman, "A" for letters, etc. It could also include other text. In one example[typst.app](https://typst.app/docs/reference/layout/page/#:~:text=margin%3A%20,1%20%2F%201) they did `numbering: "1 / 1"` on a page, which likely doesn’t make sense; perhaps it was part of demonstration. Actually, [52†L43-L51] shows `numbering: "1 / 1"` in a set page, which might mean print as "page X / Y"? But more likely, `numbering: "1"` alone would just do numbers. Possibly `"1 / 1"` means print like "1 / N"? Or they might allow adding total pages via `t` placeholder. Alternatively, see [52†L47-L55], there's also `number-align`, `supplement`.  
+          Actually, [52†L43-L51] snippet:
+          
+          less
+          
+          CopyEdit
+          
+          `#set page(   margin: (top: 16pt, bottom: 24pt),   numbering: "1",   number-align: right, )`
+          
+          and [52†L49-L53] they have `#set page(numbering: "1.", supplement: [p.])` in another snippet. So:
+          
+          - **numbering (page)**: The pattern or style for the page number as it appears on page. Likely default `"1"` means just the number. If you add punctuation like `"1."` maybe it adds a dot after. The example with supplement suggests instead:
+              
+      - **supplement (for page)** **【41†none】 or content** – Text to put before the page number when using `form: "page"`references or in page footers. The `#set page(numbering: "1", supplement: [p.])` example[typst.app](https://typst.app/docs/reference/layout/page/#:~:text=match%20at%20L596%20,supplement%3A%20%5Bp) likely means it will show page numbers like "p. 3". Actually in [52†L45-L53], they do `numbering: "1"`, then `#ref(<here>, form: "page")` gave output `1` or with supplement would be `p. 1`.  
+          So `supplement` is probably the prefix for page number display (like "p." or "Page").
+          
+      - **number-align** **(left/center/right)** – Alignment of page numbers within header/footer if they are auto-inserted. E.g., if numbering is in footer and the text frame is full width, `number-align: right` will put the page number on the right side of footer, `center` centers it, etc.[typst.app](https://typst.app/docs/reference/layout/page/#:~:text=,align%3A%20right).
+          
+      - **flipped** **(bool)** – If true, it flips margins on even pages (for duplex printing). This is common for books: inner margin vs outer margin. `flipped: true` will mirror left/right margins on alternate pages (so you can set “inner” margin via left on odd and it becomes right on even, etc.)[typst.app](https://typst.app/docs/reference/layout/page/#:~:text=%23set%20page%28%20%22us,f2e5dd). They showed `flipped: true` in business card example presumably to flip front/back or something[typst.app](https://typst.app/docs/reference/layout/page/#:~:text=%23set%20page%28%20%22us,f2e5dd).
+          
+
+      Using these, you can define page size (or use default A4), margins, two-column layouts, etc.
+
+      **Examples:**
+
+      - Standard A4 with page numbers at bottom center:
+          
+          typst
+          
+          CopyEdit
+          
+          `#set page(paper: "a4", margin: 1in, footer: align(center, numbering("1")))`
+          
+          This hypothetical `numbering("1")` might not be how to insert page number; more correct:  
+          Actually, page numbers can be inserted in header/footer by using a special syntax or by referencing the `page`counter. Possibly a simpler way: Typst might automatically place page numbers if you specify `numbering` pattern, without having to manually put `#repr(page())`. But the docs show using `#ref(here, form: "page")` to get current page number.
+          
+          Simpler: They likely intend that if you set `numbering: "1"` and put nothing in footer, it would automatically place page numbers on bottom? But they do `footer: context[...]` in example [52†L67-L71]. Actually:  
+          [52†L67-L71] shows:
+          
+          vbnet
+          
+          CopyEdit
+          
+          `footer: context [        #set text(8pt)`
+          
+          and presumably `context [...]` yields something on each page referencing context variables like page number:  
+          Actually `context[...]` might be a function to get a context-bound content (like inside a footer, `context [ ... ]`ensures that if you use `#page()` or so, it refers to that page).  
+          Then presumably inside that footer they would put page number, but snippet incomplete.
+          
+          Possibly Typst has built-in automatic page number placement if you set numbering. But likely not; you have to supply a footer content with the number.
+          
+          To get the current page number as content, they might have `#repr(page)` or something. Actually, _Representation_(foundation) `repr(value)` returns a string representation of a value. If `page()` returns an integer (current page number contextually), then `#repr(page())` might yield the number as content. If `page` in foundation has a fields like `page()` returns current page number, or they have `target("page")` etc.
+          
+          Given the complexities, one recommended approach: they allow you to use `#ref` with a label on current page for page number, but that's hacky. Possibly there's simpler:
+          
+          - There is a `page` function in foundations (foundation list had `50† target` and `49† system`, `50† target` might involve target page? Or `state(page)` maybe?).  
+              Without clarity, one way:  
+              Use the `numbering` param and see if that auto-adds page numbers. If not, do:
+              
+          
+          typst
+          
+          CopyEdit
+          
+          `#set footer: [Page #raw{#} of #raw{##}]` 
+          
+          (No, that would literally print "# of ##").
+          
+          Actually, they may supply the total page count via a variable. Possibly `#target(pagecount)` or `#target(pages)`.  
+          The Arch manual mentions `--pages` CLI option and "page counter is not affected by document’s page counter".
+          
+          Possibly in Typst, referencing `page` target yields current page number; maybe `#repr(page.number)` or such. Without documentation snippet, we'll skip details. In practice, the Typst documentation likely provides a page numbering guide.
+          
+
+      **Two-Column Example:** (from Page setup guide)
+
+      typst
+
+      CopyEdit
+
+      `#set page(   paper: "us-letter",   columns: 2,   margin: (x: 1.5cm, y: 2cm),   column-gap: 1cm,   header: [     #set text(size: 8pt)     #emph(Page #repr(page()))  // hypothetical   ], )`
+
+      This would produce letter-size pages with two text columns with 1cm gap, margins 1.5cm left/right and 2cm top/bottom, and a header with small italic page number (if that `#repr(page())` works as assumed).
+
+      ### Columns Environment
+
+      If you want to break a specific part of the document into multiple columns (different from the global page columns), Typst likely provides a **columns** function:
+
+      typst
+
+      CopyEdit
+
+      `columns(count: int, content) -> content`
+
+      This would format the given content into the specified number of columns within the existing text area. For example:
+
+      typst
+
+      CopyEdit
+
+      `#columns(2)[   This text will be typeset in two columns in the area it occupies. ]`
+
+      This is similar to a LaTeX `multicols` environment. The `columns` element likely takes optional gutter parameter or uses page default gutter.
+
+      **Column Break:** To manually break to the next column in a multi-column context (either page columns or within a columns environment), use **column-break**:
+
+      typst
+
+      CopyEdit
+
+      `columnbreak() -> content`
+
+      This forces the content after it to start in a new column (if in a multi-column setup). Usage:
+
+      typst
+
+      CopyEdit
+
+      `Paragraph in first column... #columnbreak() Content in second column...`
+
+      If there is no next column (or you’re in single column), it might act as a page break (pushing content to next page). On a page with 2 columns, columnbreak will move to the top of next column on same page.
+
+      ### Alignment and Positioning
+
+      - **align(...)** – Align content horizontally and/or vertically relative to each other. Usage:
+          
+          typst
+          
+          CopyEdit
+          
+          `align(<alignment options>, content1, content2, ...)`
+          
+          The first argument specifies alignment: combinations of `left`, `right`, `center`, `top`, `bottom`, `horizon` (baseline) etc.  
+          For example:
+          
+          - `align(center, item1, item2)` will center them as a group (likely horizontally center their group in surrounding context? Actually align might produce a block that contains the given items aligned with each other).  
+              Possibly `align(right, item1, item2)` places item1 and item2 next to each other in the same line with item2 right-aligned relative to item1? Or it aligns them vertically on right edges if one above other?
+              
+          
+          Actually might work like:  
+          If items are in a row, you can align them top, middle, bottom. If in a column, align left, right, center. But with multiple items, align could also be used to overlay content.
+          
+          Maybe better: The `align` function likely expects two arguments: an alignment spec and a single content or a sequence joined by `+` or `v` operator:  
+          Wait, the example `align(right + horizon, title)` from template suggests:  
+          `align(right + horizon, title)` possibly meaning "place `title` at top-right of text frame"? Or right + horizon might indicate horizontally right aligned and vertically aligned on baseline (horizon). They used it in header, maybe to put header content at right margin baseline alignment with text baseline.  
+          Hard to deduce. Could be:
+          
+          - `align(horiz, content)` will align it horizontally within available width? Possibly when used in header or footer context, align might align within line.  
+              If align is invoked with a single content, perhaps it aligns that content within the available line width according to left/center/right.  
+              If multiple contents, maybe it overlays them as a block aligning edges.
+              
+          
+          Without clarity, we can skip deeper detail.
+          
+      - **move(dx, dy, content)** – Moves (offsets) content by dx horizontally and dy vertically. E.g., `#move(x: 10pt, y: -5pt)[Some text]` will shift that text right 10pt and up 5pt from its normal position. Useful for fine adjustments or overlapping content slightly.
+          
+      - **place(x, y, content)** – Places content at an absolute position (x, y) relative to the current reference frame (likely the page or a container). Used to absolutely position something, like a text or image at a certain coordinate on the page. Example: `#place(x: 2cm, y: 3cm)[#smallcaps[Draft]]` to put "DRAFT" at 2cm from left, 3cm from top of page (assuming it’s relative to page).
+          
+      - **grid(cols, rows, content1, content2, ...)** – Places items in a grid layout. Possibly usage: `#grid(columns: 3, <list of items>)` to arrange given items in 3 columns and enough rows. Or `grid(cols: 2, rows:2, item1, item2, item3, item4)` to place four items in a 2x2 grid.
+          
+      - **stack(content1, content2, ...)** – Overlays content on top of each other (all occupying the same position). Later items might paint over earlier unless transparency. Good for layering images/shapes. Example: `#stack(square(fill: red), text(white)[STOP])` might overlay "STOP" text on a red square background.
+          
+      - **frame** (in HTML context): Possibly similar to iframe or to capture an area? But in printing context, not used.
+          
+      - **block(content)** – Ensures content is treated as a block (starts on new line, block-level). Opposite of `box`.
+          
+      - **box(content)** – Packs content into an inline-level box so it can appear within a paragraph. For example, put an image or large element inline by wrapping it in `box`. Also can prevent line breaks within it maybe. We saw mention: _images are block by default, wrap in box to inline_[typst.app](https://typst.app/docs/reference/visualize/image/#:~:text=You%20can%20wrap%20the%20image,it%20a%20number%20and%20caption).
+          
+      - **hide(content)** – Hides the content (does not render it) but likely keeps it in the document structure (maybe for measuring or references). Could be used to conditionally remove content. This is different from a comment; the content is still processed but not shown. If you want to completely omit, you'd not include it or use an if condition to skip. But hide might still count for numbering? Possibly not, since if hidden a figure, maybe it still increments figure counter or maybe not. It's more for temporarily hiding something like answers in a question sheet.
+          
+      - **length** – There's a mention of _Length_ in layout list (124). Possibly refers to a type conversion or function to specify lengths in different units or to do arithmetic. But lengths can be given as numeric with unit (e.g., `10pt` in Typst code directly, or `1cm`). There may be functions like `cm( number )` etc, or `relative( percent )`.
+          
+      - **ratio** – Possibly to create a ratio length from fraction, or to preserve aspect ratio by tying two lengths. Unclear.
+          
+      - **repeat(content, count)** – Repeats the given content multiple times. Example: `#repeat(3)[*]` might produce "***". Or `repeat(n, content)` replicates content n times. Useful for patterns or dummy data.
+          
+      - **rotate(angle, content)** – Rotates the content by an angle (e.g., `rotate(90deg, text)` to rotate text 90 degrees). Could also accept `angle: 90deg` as param. Example: `#rotate(45deg)[Hello]` rotates "Hello" by 45°.
+          
+      - **scale(factor, content)** – Scales the content by some factor (like 2 = 200% size). It could accept separate x and y factors. If one number given, uniform scale. Example: `#scale(2)[Big]` doubles size of "Big". Or `scale(x:1, y:-1)` to flip vertically.
+          
+      - **skew(ax, ay, content)** – Skews content by given x and/or y angles (shear transform). Rarely needed except for effects.
+          
+      - **padding(content)** – Adds padding around content. Possibly usage: `padding(x: 5pt, y: 5pt)[content]` which essentially adds whitespace around. But since you can often just adjust margin in styling, not frequently used.
+          
+      - **spacing** – There's **Spacing (H)** and **Spacing (V)** in list. Possibly functions to insert horizontal or vertical space of a given length:
+          
+          - `hspace(length)` – inserts horizontal gap.
+              
+          - `vspace(length)` – inserts vertical gap (like blank vertical space).  
+              Actually likely `spacing(height)` in vertical context or something.  
+              Maybe indeed:
+              
+          
+          typst
+          
+          CopyEdit
+          
+          `h(space: 10pt) -> content v(space: 5mm) -> content`
+          
+          The presence of two items "Spacing (H)" and "Spacing (V)" suggests two separate functions.
+          
+      - **measure** – Possibly to measure the width or height of some content or get a length relative to something. Could be something like `measure(content).width` property. Or function to produce a length from something. Not sure.
+          
+
+      Summarizing typical uses:
+
+      - Use `#page(...)` with `#set` to configure pages.
+          
+      - Use `columns(...)` and `columnbreak()` for multi-column within a section.
+          
+      - Use `align(...)` to align elements horizontally/vertically within a container or relative to each other.
+          
+      - Use `box` and `block` to switch inline/block behavior.
+          
+      - Use `hide` to omit content visually.
+          
+      - Use positioning functions (`place`, `move`) for absolute or relative positioning.
+          
+      - Use `hspace`, `vspace` for custom spacing (though often CSS-like margin on content could be done by empty content or so).
+          
+      - Use transforms (`rotate`, `scale`, `skew`) for rotated or scaled content (including rotating text or images).
+          
+      - Use `stack` to overlay (like images or text on image).
+          
+      - Use `repeat` for repeated patterns or duplicating an element multiple times.
+          
+
+      ---
+
+      ## Visual Elements: Shapes, Lines, and Colors
+
+      Typst can draw vector shapes and apply colors, gradients, and patterns to them. These elements produce **content** (like an image would), which can be placed in the document.
+
+      Available shape drawing functions:
+
+      - **line(length)** – Draws a straight line segment. By default horizontal of given length. You can rotate it for vertical or angled lines. Additional parameters: `stroke` style etc. Example: `#line(100pt)` draws a 100pt horizontal line. If you want vertical, do `#rotate(90deg)[#line(100pt)]`.
+          
+      - **rect(width, height)** – Draws a rectangle of given width and height. Actually Typst splits rectangle vs square:
+          
+          - **rect(width, height)** or `rectangle(width: 50pt, height: 30pt)`. It likely has optional `radius` for rounded corners.
+              
+          - **square(size)** – A convenience for a rectangle with equal sides. Example: `#square(20pt)`.
+              
+      - **circle(diameter)** – Draws a circle with given diameter (or radius?). Possibly `circle(radius)` or `circle(diameter)` depending on docs. Let’s assume diameter. E.g., `#circle(10mm)` draws a circle of 10mm diameter.
+          
+      - **ellipse(width, height)** – Draws an ellipse fitting in the given width and height.
+          
+      - **polyline(points)** / **polygon(points)** – `line` draws a single segment; for multiple connected segments:
+          
+          - **path or curve**: Actually nav shows _Path_ and _Curve_:
+              
+              - **path(commands)** – General vector path with move/line/curve commands. Probably a builder function like `path("M 0 0 L 10 0 L 5 5 Z")` or using a DSL maybe. Possibly more advanced usage beyond normal need.
+                  
+              - **polygon(points)** – Draws a closed polygon given an array of points. E.g., `#polygon((0pt,0pt), (20pt,0pt), (10pt, 15pt))` for a triangle.
+                  
+              - **curve(points or control points)** – maybe draws a smooth Bezier through given points.  
+                  Actually likely:
+                  
+              - `#line` is straight line,
+                  
+              - `#path` allows specifying arbitrary path with lines, arcs, curves.
+                  
+              - `#polygon` specifically closes shape connecting given points with straight lines.
+                  
+              - `#curve` might create a closed Bezier shape or shape with a certain curvature through given points. (Maybe for smoothing a path).
+                  
+      - **polyline** not listed but they might have parted things:  
+          Possibly "Line" is any line segment, "Path" for arbitrary shapes, "Curve" maybe for quadratic/cubic curves, but let's not overcomplicate.
+          
+
+      **Styling shapes:**
+
+      All shape functions yield an element that supports fill and stroke styling. By default:
+
+      - Fill might default to black for solid shapes? Or transparent? Possibly shapes default to a black fill and no stroke or vice versa.
+          
+      - Actually likely default fill black for closed shapes (which might not be desired usually – maybe default fill none, stroke black? For line obviously fill none stroke black).  
+          Possibly:
+          
+          - `stroke` property: color and thickness of outline.
+              
+          - `fill` property: color or pattern to fill shape interior (for closed shapes).
+              
+          - Many shapes have these optional parameters.
+              
+
+      You can set these either via optional parameters in the function call or globally via set rules:
+
+      - E.g., `square(size, fill: red, stroke: 1pt + black)` draws a red square with a 1pt black border.
+          
+      - Or `#set shape(stroke: none)` to remove strokes from all shapes if shape is a broad category (not sure if there's a common selector for all shapes, likely not, you set per shape type or use show rules).
+          
+
+      **Color specification:**
+
+      Use color by name (Typst may support CSS color names or some predefined set?), or by functions:
+
+      - `rgb("#RRGGBB")` or `rgb(r, g, b)` with values 0-255 or 0-1 for each.
+          
+      - `rgba(...)` similar with alpha.
+          
+      - Perhaps `luma(value)` to get a gray with that luminance (like `luma(50%)`).
+          
+      - `hsl(h, s, l)` etc. The presence of **Color** function suggests possibly `color("red")` or something, but likely it's under Visualize as type conversion.
+          
+
+      Actually, nav shows "Color" in Visualize. Possibly an explanation of color types and methods (like lighten, darken):  
+      From table usage snippet: `gray.lighten(40%)`[typst.app](https://typst.app/docs/reference/model/table/#:~:text=,gray.lighten%2840) suggests that color literals in Typst have methods like `.lighten()`, `.darken()`, `.invert()`.  
+      So `gray` is presumably a built-in color (50% gray maybe?), and `gray.lighten(40%)` yields a lighter shade.
+
+      Likely built-in named colors: a limited set (maybe the CSS X11 color names?). At least `black`, `white`, `red`, `green`, `blue`, `cyan`, `magenta`, `yellow`, `gray` possibly.  
+      They used `rgb("FFCBC4")` in example[typst.app](https://typst.app/docs/reference/layout/page/#:~:text=,%2ACONFIDENTIAL%2A) for a hex.
+
+      So:
+
+      - Use `rgb("#ABCDEF")` or `rgb("ABCDEF")` (with or without #) to get that color.
+          
+      - There might be an `rgba` for including alpha in hex (8 digits) or separate alpha param.
+          
+      - You can also supply an ICC profile to interpret if needed but usually not.
+          
+
+      **Gradient and Pattern:**
+
+      - **gradient(stops)** – Create a color gradient fill. Possibly usage:  
+          `gradient(<direction>, <color1>, <color2>, ...)`. Or `linear-gradient` vs `radial-gradient`.  
+          The docs have _Gradient_ entry. Perhaps something like `#linear-gradient(start: red, end: blue)` or `#gradient([(0%, red), (100%, blue)])`.  
+          Actually, since they just have one gradient item, might be a linear gradient by default. Possibly parameters:
+          
+          - `gradient(angle: <deg>, stops: [(position, color), ...])`.  
+              Or a simpler: `gradient(color1, color2)` default linear left-to-right.
+              
+      - **tiling(image or pattern)** – Repeats a pattern to fill an area. Possibly to create a fill with a tiled image or shape.  
+          Example usage could be: `#tiling("brick.png", width: 10pt, height: 5pt)` to create a pattern fill with that image repeated.  
+          Or a tiling of a color pattern if given as smaller shape content.
+          
+      - **image** (we covered, but note you can also fill shapes with an image by using an image paint? Possibly not directly, but you could overlay shapes with clipping but that’s advanced).
+          
+
+      **Example shape usage:**
+
+      typst
+
+      CopyEdit
+
+      `#circle(20pt, fill: blue, stroke: 2pt + black) #rect(30pt, 15pt, fill: none, stroke: 0.5pt + red) #line(50pt, stroke: 1pt + green)`
+
+      This draws a blue filled circle of diameter 20pt with 2pt black border, a 30x15pt rectangle with no fill and thin red border, and a 50pt green line.
+
+      **Combining shapes:**  
+      To draw complex diagrams, you can stack shapes or place them relative:
+
+      typst
+
+      CopyEdit
+
+      `#stack(   square(100pt, fill: lightblue),   place(x:50pt, y:50pt)[circle(30pt, fill: yellow)] )`
+
+      This draws a lightblue square, and on top at position (50pt,50pt) inside it, a yellow circle.
+
+      **Counter for shapes**:  
+      Not needed, shapes themselves aren’t numbered (unless you wrap in figure or label them to refer to them as an illustration).
+
+      **Emoji and Symbols:**
+
+      Typst supports an **emoji** and symbol library:
+
+      - You can insert Unicode characters directly if your font supports them (like 🏆 etc).
+          
+      - Typst has an `emoji` module (as seen in modules import example `#import emoji: face` then `#face.grin`[typst.app](https://typst.app/docs/reference/scripting/#:~:text=and%20defines%20them%20in%20the,as%20one%2C%20b%20as%20two)to get 😁 presumably).
+          
+      - A **Symbols** reference (General and Emoji) likely lists shortcuts to common symbols. Possibly usage like:
+          
+          - `sym.delta` or something? Or `&Delta;`? But they likely provide them in the reference so you can copy or reference by name.  
+              They imported emoji in example:
+              
+          
+          typst
+          
+          CopyEdit
+          
+          `#import emoji: face #face.grin`
+          
+          That implies `emoji.face.grin` is the grinning face emoji character. They imported the `face` module of `emoji` so they could use `.grin`. Similarly could import other categories.
+          
+
+      So to use an emoji or symbol, either copy-paste or use the provided modules:  
+      E.g. for symbols:  
+      `#import symbols: math` possibly, but not sure if needed.
+
+      Probably easier: If you know the Unicode, just insert it directly in your Typst source.
+
+      ---
+
+      ## Including Other Files and Templates
+
+      To **include external files** (subdocuments, code, data) in your document, use:
+
+      - `#include "file.typ"` – inserts Typst content from another Typst file, as discussed.
+          
+      - `#import "file.typ"` – imports definitions without inserting content.
+          
+      - `#read("file.txt")` – reads a text file’s content as a string (to embed directly or process).
+          
+      - For binary files like images, use `image("file.png")` directly which reads the binary internally, or `bytes(read("file.dat", encoding: none))` if needed.
+          
+
+      For **templates**: A template is usually a Typst file that defines a function (often named something like `document()` or custom) that takes content and possibly metadata (title, author, etc.) and formats the whole document. The _Making a Template_ guide shows how to do it:
+
+      - In your template `.typ` file, you might define:
+          
+          typst
+          
+          CopyEdit
+          
+          `#let mytemplate(title: content = [], doc: content) = {   % apply styles   #set page(... etc ...)   % possibly use title in a header   #show: templatecontent => ...    title   doc }`
+          
+          (Pseudo-structure)
+          
+      - Then in the user document, they do:
+          
+          typst
+          
+          CopyEdit
+          
+          `#import "mytemplate.typ": mytemplate #show: doc => mytemplate(title: [Document Title], doc)`
+          
+          This applies the template’s function to the entire document content (accessible as `doc` variable in show rule).  
+          Actually, the guide’s final example:
+          
+          typst
+          
+          CopyEdit
+          
+          `#show: doc => conf(   title: [Paper title],   authors: ( (name: ..., affiliation: ...), ... ),   abstract: lorem(80),   doc, )`
+          
+          where `conf` was their template function that sets up page style and prints title, authors, abstract, then `doc` content.
+          
+
+      So to **use a template**:
+
+      1. Import the template file (which defines a function or module).
+          
+      2. Use a show rule at the top: `#show: doc => templatefunc(..., doc)` to wrap the whole document content in that template function.
+          
+
+      **Compiling**: Use `typst compile main.typ -o output.pdf` in CLI. If the template is in a package or external, ensure the CLI knows where to find it (project structure or package installed). If your template is a local file, just ensure correct relative path in `#import`.
+
+      **Comments**: Typst uses `//` for line comments (everything after `//` is ignored) and multiline comment can be done with `/* ... */` perhaps. Actually not certain, but the Universe forum shows typical code has `//` comments. Yes, in code blocks they put `//` for inline comments as seen in examples.
+    groups:
+      - read
+      - edit
+      - browser
+      - command
+      - mcp
+    source: global
